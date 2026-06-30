@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useId } from "react"
 import { Search } from "lucide-react"
 import {  
   InputGroup,
@@ -11,6 +11,7 @@ import { Button } from "../components/ui/button.tsx"
 import {
   Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow,
 } from "../components/ui/table.tsx"
+import { activePlayers } from "../data/players.ts"
 
 type Player = {
   name: string;
@@ -43,6 +44,8 @@ export function GuessGame() {
   const [guesses, setGuesses] = useState<GuessItem[]>([]);
   const [inputValue, setInputValue] = useState('');
 
+  const datalistId = useId();
+
   const guessCount = guesses.length;
   const hasWon = guesses.some(g => g.isCorrect);
 
@@ -72,6 +75,7 @@ export function GuessGame() {
         <InputGroup>
           <InputGroupInput 
           placeholder="Search..."
+          list={datalistId}
           onChange={(e) => setInputValue(e.target.value)}
           />
           <InputGroupAddon>
@@ -79,6 +83,13 @@ export function GuessGame() {
           </InputGroupAddon>
         </InputGroup>
         <InputGroupButton variant="default" onClick={handleGuess}>Confirm</InputGroupButton>
+
+      <datalist id={datalistId}>
+        {activePlayers.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
+
       </div>
 
       <Table className="mt-12">

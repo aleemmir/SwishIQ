@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Quiz } from './games/quiz.tsx';
 import { GuessGame } from './games/guess.tsx';
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, } from "./components/ui/card";
+import { SidebarProvider,SidebarTrigger, } from "./components/ui/sidebar.tsx";
+import { AppSidebar } from './components/ui/app-sidebar.tsx';
 
 function StartCard({ value, onCardClick}: { value: string, onCardClick: () => void }) {
   return (
@@ -11,11 +13,6 @@ function StartCard({ value, onCardClick}: { value: string, onCardClick: () => vo
   );
 }
 
-function BackCard({onCardClick}: {onCardClick: () => void}) {
-  return (
-    <div className='hover:bg-[oklch(0.27_0_0)]' onClick={onCardClick}>&#8592; Back</div>
-  )
-}
 
 // Save the current active game in localStorage
 type Game = 'quiz' | 'guess' | null;
@@ -36,36 +33,30 @@ function App() {
     }
   }, [activeGame])
 
-  if (activeGame === 'quiz') {
+  if (activeGame === null) {
     return (
       <>
-        <div className='flex flex-col gap-4 justify-center items-center'>
-          <BackCard onCardClick={() => setActiveGame(null)}/>
-          <Quiz />
+        <div className='flex flex-col items-center gap-12 min-h-screen'>
+          <h1 className='text-5xl mt-8'>Daily NBA</h1>
+          <StartCard value='Quiz' onCardClick={() => setActiveGame('quiz')}/>
+          <StartCard value='Guessing Game' onCardClick={() => setActiveGame('guess')}/>
         </div>
       </>
     );
   }
-
-  if (activeGame === 'guess') {
-    return (
-      <>
-        <div className='grid justify-center items-center'>
-          <BackCard onCardClick={() => setActiveGame(null)}/>
-          <GuessGame />
-        </div>
-      </>
-    );
-  }
-
+   
   return (
-    <>
-    <div className='flex flex-col items-center gap-12 min-h-screen'>
-      <h1 className='text-5xl mt-8'>Daily NBA</h1>
-      <StartCard value='Quiz' onCardClick={() => setActiveGame('quiz')}/>
-      <StartCard value='Guessing Game' onCardClick={() => setActiveGame('guess')}/>
-    </div>
-    </>
+    <SidebarProvider>
+      <AppSidebar activeGame={activeGame} setActiveGame={setActiveGame} />
+      <main className="w-full">
+        <SidebarTrigger className="m-3"/>
+
+        <div className="flex flex-col items-center gap-12 pt-8">
+          {activeGame === 'quiz' && <Quiz />}
+          {activeGame === 'guess' && <GuessGame />}
+        </div>
+      </main>
+    </SidebarProvider>
   );
 }
 

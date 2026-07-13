@@ -86,9 +86,60 @@
     --radius-3xl: calc(var(--radius) * 2.2);
 
     --radius-4xl: calc(var(--radius) * 2.6);
+
+    --color-primary-50: oklch(0.97 var(--primary-c) var(--primary-h));
+
+    /* My Custom Variables */
+    --color-base: var(--base);
+
+    --color-tint-1: oklch(from var(--base) calc(l + 0.10) calc(c * 0.95) h);
+    --color-tint-5: oklch(from var(--base) calc(l + 0.25) calc(c * 0.7)  h);
+    --color-tint-7: oklch(from var(--base) calc(l + 0.30) calc(c * 0.5)  h);
+    --color-tint-9: oklch(from var(--base) calc(l + 0.38) calc(c * 0.3)  h);
+
+    --color-shade-1: oklch(from var(--base) calc(l - 0.10) calc(c * 0.9) h);
+    --color-shade-5: oklch(from var(--base) calc(l - 0.20) calc(c * 0.7)  h);
+    --color-shade-7: oklch(from var(--base) calc(l - 0.25) calc(c * 0.5)  h);
+    --color-shade-9: oklch(from var(--base) calc(l - 0.35) calc(c * 0.4)  h);
 }
 
+.game-card {
+  @apply box-border w-100 grid grid-cols-[3fr_1fr] place-items-center gap-2 *:mx-4 transition bg-base hover:bg-shade-5 border-2 border-white
+}
+
+.game-title {
+  @apply text-3xl font-black tracking-tight text-[#f5f6f7] uppercase
+}
+
+.btn {
+  @apply text-black font-mono font-bold tracking-widest py-1 px-8 uppercase bg-linear-to-r from-tint-5 to-tint-7 border-3 border-tint-9
+  hover:bg-linear-to-r hover:from-tint-1 hover:to-tint-5 
+  transition
+}
+
+.right {
+  @apply text-emerald-300 bg-emerald-500/10 border border-emerald-100/30
+}
+
+.wrong {
+  @apply text-red-300 bg-red-500/10 border border-red-100/30
+}
+
+/*
+  Possible colors:
+  oklch(49.1% 0.27 292.581) (Violet-700)
+  oklch(55.3% 0.195 38.402) (orange-700)
+  oklch(42.4% 0.199 265.638) (blue-700)
+  oklch(55.4% 0.135 66.442)(yellow-700)
+  oklch(50.8% 0.118 165.612) (emerald-700)
+  oklch(79.5% 0.184 86.047) (yellow-400)
+*/
+
 :root {
+  
+    --base: oklch(49.1% 0.27 292.581);
+
+    /* My Custom Variables end */
 
     --background: oklch(1 0 0);
 

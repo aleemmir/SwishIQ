@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
+import { Menu } from 'lucide-react';
+import { Button } from './components/ui/button.tsx';
+import { Sheet, SheetContent, SheetTrigger } from './components/ui/sheet.tsx';
 import { Quiz } from './games/quiz.tsx';
 import { GuessGame } from './games/guess.tsx';
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, } from "./components/ui/card";
+import { Card } from "./components/ui/card";
 import { BookCheckIcon, FileQuestionMarkIcon } from 'lucide-react';
 
 function StartCard({ value, onCardClick}: { value: string, onCardClick: () => void }) {
@@ -11,7 +14,6 @@ function StartCard({ value, onCardClick}: { value: string, onCardClick: () => vo
     </Card>
   );
 }
-
 
 // Save the current active game in localStorage
 type Game = 'quiz' | 'guess' | null;
@@ -35,13 +37,34 @@ function App() {
   function NavBar() {
     return (
       <div className='flex items-center justify-between w-full gap-8 px-8 py-4 border-b border-white/10'>
-        <span className="text-lg font-bold tracking-tight cursor-pointer transition hover:bg-[oklch(0.27_0_0)] p-1" onClick={() => setActiveGame(null)}>
+        <span className="text-[1.5rem] font-bold tracking-tight cursor-pointer transition nav-hover p-1" onClick={() => setActiveGame(null)}>
         🏀 Daily NBA
         </span>
-        <div className="flex gap-10 *:tracking-wide *:p-1 *:transition *:hover:bg-[oklch(0.27_0_0)]">
-          <span onClick={() => setActiveGame(null)}>Home</span>
-          <span onClick={() => setActiveGame('quiz')}>Quiz</span>
-          <span onClick={() => setActiveGame('guess')}>Guessing Game</span>
+
+        {/* Desktop Menu */}
+        <div className="hidden md:flex gap-10 *:tracking-wide *:p-1 *:text-[1.3rem]">
+          <span className='nav-hover' onClick={() => setActiveGame(null)}>Home</span>
+          <span className='nav-hover' onClick={() => setActiveGame('quiz')}>Quiz</span>
+          <span className='nav-hover' onClick={() => setActiveGame('guess')}>Guesser</span>
+        </div>
+
+        {/* Mobile Menu */}
+        <div className="md:hidden">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost">
+                <Menu className="size-7"/>
+              </Button>
+            </SheetTrigger>
+
+            <SheetContent side="right" className='bg-shade-9'>
+              <div className="mt-12 flex flex-col items-center gap-4 px-8">
+                <span className='nav-hover mobile-nav' onClick={() => setActiveGame(null)}>Home</span>
+                <span className='nav-hover mobile-nav' onClick={() => setActiveGame('quiz')}>Quiz</span>
+                <span className='nav-hover mobile-nav' onClick={() => setActiveGame('guess')}>Guesser</span>
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
     </div>
     )
@@ -51,6 +74,8 @@ function App() {
   const isGuess = activeGame === 'guess';
   const isNull = activeGame === null; 
 
+  const iconSize = 130;
+
   return (
     <>
       <div className='flex flex-col items-center min-h-screen bg-linear-to-r from-shade-9 to-black'>
@@ -58,21 +83,21 @@ function App() {
         <NavBar />
 
         {isNull && (
-          <div className='w-full flex flex-wrap justify-center mt-12 gap-8'>
+          <div className='w-full flex flex-wrap justify-center mt-12 gap-12'>
             <Card className='game-card' onClick={() => setActiveGame('quiz')}>
               <div className='flex flex-col gap-4'>
-                  <span className='col-span-1 text-3xl font-bold'>Quiz</span>
-                  <span className='col-start-1 w-[90%]'>Get as many question right fast as possible</span>
+                  <span className='game-name'>Quiz</span>
+                  <span className='game-description'>Get as many question right fast as possible</span>
               </div>
-              <span className='col-start-2 flex justify-center'><BookCheckIcon size={90}/></span> 
+              <span className='col-start-2 flex justify-center'><BookCheckIcon size={iconSize}/></span> 
             </Card>
 
-            <Card className='game-card hover:bg-gray-300' onClick={() => setActiveGame('guess')}>
+            <Card className='game-card' onClick={() => setActiveGame('guess')}>
               <div className='flex flex-col gap-4'>
-                  <span className='col-span-1 text-3xl font-bold'>Guesser</span>
-                  <span className='col-start-1'>Guess the myster player in as few attempts possible</span>
+                  <span className='game-name'>Guesser</span>
+                  <span className='game-description'>Can you guess the mystery player quickly</span>
               </div>
-              <span className='col-start-2 flex justify-center'><FileQuestionMarkIcon size={90}/></span> 
+              <span className='col-start-2 flex justify-center'><FileQuestionMarkIcon size={iconSize}/></span> 
             </Card>
           </div>
         )}

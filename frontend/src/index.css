@@ -103,8 +103,24 @@
     --color-shade-9: oklch(from var(--base) calc(l - 0.35) calc(c * 0.4)  h);
 }
 
+.nav-hover {
+  @apply transition hover:bg-base/50 hover:scale-110
+}
+
+.mobile-nav {
+  @apply text-[16px] mb-2 bg-shade-7/75 px-4 py-2 rounded-md border border-tint-5
+}
+
 .game-card {
-  @apply box-border w-100 grid grid-cols-[3fr_1fr] place-items-center gap-2 *:mx-4 transition bg-base hover:bg-shade-5 border-2 border-white
+  @apply box-border w-[38rem] max-w-[85%] grid grid-cols-[3fr_1fr] place-items-center gap-2 *:mx-4 p-6 transition bg-base hover:bg-shade-5 hover:scale-105 border-2 border-white
+}
+
+.game-name {
+  @apply col-span-1 text-[2.5rem] font-bold
+}
+
+.game-description {
+  @apply col-start-1 text-[18px]
 }
 
 .game-title {
@@ -113,7 +129,7 @@
 
 .btn {
   @apply text-black font-mono font-bold tracking-widest py-1 px-8 uppercase bg-linear-to-r from-tint-5 to-tint-7 border-3 border-tint-9
-  hover:bg-linear-to-r hover:from-tint-1 hover:to-tint-5 
+  hover:bg-linear-to-r hover:from-tint-1 hover:to-tint-5/80 hover:scale-110 
   transition
 }
 
@@ -240,7 +256,7 @@
 
     --border: oklch(1 0 0 / 10%);
 
-    --input: oklch(1 0 0 / 15%);
+    --input: var(--color-shade-5);
 
     --ring: oklch(0.556 0 0);
 

@@ -7,6 +7,7 @@ import { Timer, formatTime } from "../utilities/timer.tsx";
 import { Check, X, Clock } from "lucide-react";
 
 type Question = {
+    id: string;
     description: string;
     answers: string[];
     correctAnswer: string;
@@ -18,49 +19,39 @@ type Quiz = {
     questions: Question[]
 }
 
-const testQuiz: Quiz = {
-    questions: [
-        {
-            description: 'Who won the 2026 NBA Championship?',
-            answers: ['Knicks', 'Spurs', 'Thunder', 'Celtics'],
-            correctAnswer: 'Knicks',
-            selectedAnswer: null,
-            isCorrect: null,
-        },
-        {
-            description: 'Who won the 2025-26 Regular Season MVP?',
-            answers: ['Wemby', 'Jokic', 'Luka', 'Shai'],
-            correctAnswer: 'Shai',
-            selectedAnswer: null,
-            isCorrect: null,
-        },
-        {
-            description: 'How many championships does Michael Jordan have?',
-            answers: ['7', '8', '6', '5'],
-            correctAnswer: '6',
-            selectedAnswer: null,
-            isCorrect: null,
-        },
-    ],
-};
-
-
 export function Quiz() {
-    const [questions, setQuestions] = useState<Question[]>(testQuiz.questions);
+    const [questions, setQuestions] = useState<Question[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
     const [current, setCurrent] = useState(0);
     const [disableSubmitBtn, setDisableSubmitBtn] = useState(true);
 
     const [isFinished, setIsFinished] = useState(false);
     const seconds = Timer(isFinished);
 
+    const [score, setScore] = useState(0);
+    const [points, setPoints] = useState(0);
+
+    useEffect(() => {
+        fetch("http://localhost:8000/api/quiz")
+        .then(response => {
+            if (!response.ok) throw new Error (`Network request failed: ${response.status}`);
+            return response.json();
+        })
+        .then((data: Quiz) => {
+            const dataInfo = data.questions.map((q) => ({
+                ...q,
+                selectedAnswer: null,
+                isCorrect: null,
+            }));
+            setQuestions(dataInfo)
+        })
+        .catch((err) => setError(err.message))
+        .finally(() => setIsLoading(false));
+    }, [])
+
     const activeQuestions = (!isFinished) ? questions.slice(current, current + 1) : questions;
-
-    const score = questions.filter(q => q.isCorrect).length;
-
-    const weight = 50;
-    const points = seconds >= 150 ? 
-                    Math.round((weight * (score / questions.length) / 1)) : 
-                    Math.round((weight * (150 - seconds) / 150) * (weight * (score / questions.length) / 1));
     
     function handleAnswerChange(description: string, answer: string) {
         setQuestions((prev) =>
@@ -79,11 +70,58 @@ export function Quiz() {
             setDisableSubmitBtn(false);
     }
 
-    function handleSubmit() {
-        setQuestions((prev) =>
-            prev.map((q) => ({ ...q, isCorrect: q.selectedAnswer === q.correctAnswer }))
+    const handleSubmit = async (e: any) => {
+        e.preventDefault();
+
+        const answers = questions.filter((q) => q.selectedAnswer !== null).map((q) => ({
+            questionId: q.id,
+            selectedAnswer: q.selectedAnswer as String
+        }));
+
+        try {
+            const response = await fetch('http://localhost:8000/api/quiz/submit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ answers, seconds })
+            })
+            const result = await response.json();
+            setScore(result.score)
+            setPoints(result.points)
+        } catch (error) {
+            console.error('Failed to submit quiz:', error);
+        } finally {
+            setQuestions((prev) =>
+                prev.map((q) => ({ ...q, isCorrect: q.selectedAnswer === q.correctAnswer }))
+            );
+            setIsFinished(true);
+        }
+    }
+
+
+    if (isLoading) {
+        return (
+            <div className="quiz-error">
+                <p className="text-gray-400 text-lg">Loading quiz...</p>
+            </div>
         );
-        setIsFinished(true);
+    }
+
+    if (error) {
+        return (
+            <div className="quiz-error">
+                <p className="text-red-500 text-lg">Failed to load quiz: {error}</p>
+            </div>
+        );
+    }
+
+    if (questions.length === 0) {
+        return (
+            <div className="quiz-error">
+                <p className="text-gray-400 text-lg">No questions available.</p>
+            </div>
+        );
     }
 
     if (isFinished) {
@@ -167,7 +205,7 @@ export function Quiz() {
                     <h3 className="font-semibold text-[28px] border-b border-white p-1 mb-4">{question.description}</h3>
 
                     <RadioGroup
-                        value={question.selectedAnswer ?? undefined}
+                        value={question.selectedAnswer ?? ""}
                         onValueChange={(answer) => handleAnswerChange(question.description, answer)}
                     >
                         {question.answers.map((answer) => {

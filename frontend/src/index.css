@@ -133,6 +133,10 @@
   transition
 }
 
+.quiz-error {
+  @apply w-full h-full flex items-center justify-center
+}
+
 .right {
   @apply text-emerald-300 bg-emerald-500/10 border border-emerald-100/30
 }

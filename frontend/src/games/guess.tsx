@@ -33,8 +33,6 @@ const hints: Hint[] = [
   { label: 'Currently plays for the Knicks' },
 ]
 
-// Maps hint index -> period label. Regulation is 4 quarters;
-// anything past that goes to overtime, same as a real game.
 const PERIODS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7']
 
 type GuessItem = {

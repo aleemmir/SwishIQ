@@ -1,4 +1,4 @@
-import { useState, useRef, useId } from "react"
+import { useState, useEffect, useRef, useId } from "react"
 import { Search } from "lucide-react"
 import {
   InputGroup,
@@ -7,75 +7,127 @@ import {
   InputGroupInput,
 } from "../components/ui/input-group"
 import { Button } from "../components/ui/button.tsx"
-import { activePlayers } from "../data/players.ts"
 import { Timer, formatTime } from "../utilities/timer.tsx"
 import { Check, X, Clock } from "lucide-react";
 
-type Player = {
-  name: string;
+
+type GuessGameInitial = {
+  hint: string;
+  activePlayers: string[];
 }
 
-const player: Player = {
-  name: 'og anunoby'
-}
-
-type Hint = {
-  label: string;
-}
-
-const hints: Hint[] = [
-  { label: 'Player is a Champion' },
-  { label: 'Averages 5.2 RPG' },
-  { label: 'Averages 2.2 APG' },
-  { label: '3PT% is 37.7%' },
-  { label: 'Averages 13.3 PPG' },
-  { label: 'Is 28 years old' },
-  { label: 'Currently plays for the Knicks' },
-]
-
-const PERIODS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7']
-
-type GuessItem = {
-  guess: string | null;
+type UserGuess = {
+  guess: string;
   isCorrect: boolean | null;
 }
 
+const PERIODS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7']
+
+type GuessResponse = {
+    isCorrect: boolean;
+    nextHint: string | null;
+    gameOver: boolean;
+    playerName: string | null;
+    points: number;
+}
+    
+
 export function GuessGame() {
-  const [guesses, setGuesses] = useState<GuessItem[]>([]);
+  const [activePlayers, setActivePlayers] = useState<string[]>([]);
+  const [hints, setHints] = useState<string[]>([]);
+  const [mysteryPlayer, setMysteryPlayer] = useState<string>("");
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [guesses, setGuesses] = useState<UserGuess[]>([]);
   const [inputValue, setInputValue] = useState('');
+  const [hasWon, setHasWon] = useState(false);
+  const [points, setPoints] = useState(0);
 
   const [isFinished, setIsFinished] = useState(false);
   const seconds = Timer(isFinished);
 
   const datalistId = useId();
-  const guessCount = guesses.length;
-  const hasWon = guesses.some(g => g.isCorrect);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const weight = 50;
-  const points = seconds >= 300 ? 
-                  Math.round((weight * (9 -  guessCount) / 8)) : 
-                  Math.round((weight * (300 - seconds) / 300) * (weight * (9 -  guessCount) / 8));
+  const guessCount = guesses.length;
+              
+  useEffect(() => {
+      const controller = new AbortController();
 
-  console.log(activePlayers);
+      fetch("http://localhost:8000/api/guess", { signal: controller.signal })
+      .then(response => {
+          if (!response.ok) throw new Error (`Network request failed: ${response.status}`);
+          return response.json();
+      })
+      .then((data: GuessGameInitial) => {
+          console.log('data recieved', data);
+          setActivePlayers(data.activePlayers);
+          setHints((prev) => [...prev, data.hint]);
+      })
+      .catch((err) => {
+            if (err.name !== "AbortError") setError(err.message);
+      })
+      .finally(() => setIsLoading(false));
 
-  function handleGuess() {
-    if (hasWon || !inputValue.trim()) return;
+      return () => controller.abort();
+  }, [])
+
+  const handleGuess = async () => {
     if (guesses.some(g => g.guess === inputValue)) return;
 
-    const isCorrect = inputValue.trim().toLowerCase() === player.name.toLowerCase();
-    setGuesses(prev => [...prev, { guess: inputValue, isCorrect }]);
+    const guessValue = inputValue;
+    const attemptedGuesses = [...guesses, { guess: guessValue, isCorrect: null }];
     setInputValue('');
-    if (inputRef.current) inputRef.current.value = '';
 
-    if (isCorrect) setIsFinished(true);
+    try {
+      const response = await fetch('http://localhost:8000/api/guess/submit', {
+          method: 'POST',
+          headers: {
+              'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ guesses: attemptedGuesses, seconds })
+      });
+      const result: GuessResponse = await response.json();
+
+      setGuesses(prev => [...prev, { guess: inputValue, isCorrect: result.isCorrect }]);
+
+      if (result.nextHint) {
+        setHints(prev => [...prev, result.nextHint as string])
+      }
+
+      if (result.gameOver) {
+        setIsFinished(true);
+        setHasWon(result.isCorrect)
+        setPoints(result.points)
+        if (result.playerName) setMysteryPlayer(result.playerName)
+      }
+  
+    } catch (error) {
+        console.error('Failed to submit quiz:', error);
+    }
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Enter') handleGuess();
   }
 
-  const visibleHints = hasWon ? hints.slice(0, guessCount) : hints.slice(0, guessCount + 1)
+  if (isLoading) {
+      return (
+          <div className="quiz-error">
+              <p className="text-gray-400 text-lg">Loading quiz...</p>
+          </div>
+      );
+  }
+
+  if (error) {
+      return (
+          <div className="quiz-error">
+              <p className="text-red-500 text-lg">Failed to load quiz: {error}</p>
+          </div>
+      );
+  }
 
   return (
     <div className="w-full h-full flex flex-col items-center p-6 gap-15 mt-4 *:w-175">
@@ -130,7 +182,8 @@ export function GuessGame() {
             <span>Guess</span>
           </div>
 
-          {visibleHints.map((hint, i) => {
+        
+          {hints.map((hint, i) => {
             const g = guesses[i];
             return (
               <div
@@ -139,11 +192,11 @@ export function GuessGame() {
                   ${(g === undefined ? 'bg-shade-9' : g.isCorrect ? 'bg-green-800/50 border border-green-300/30 ': 'bg-red-950/80 border border-red-300/30')} last:border-b-0 items-center`}
               >
                 <span className="font-mono text-xs font-bold text-tint-9">
-                  {PERIODS[i] ?? `OT${i - 3}`}
+                  {PERIODS[i]}
                 </span>
 
                 <span className="font-mono text-sm text-[#f5f6f7]">
-                  {hint.label}
+                  {hint}
                 </span>
                 
                 {g ? (
@@ -157,6 +210,7 @@ export function GuessGame() {
               </div>
             );
           })}
+          
         </div>
 
         {/* Win banner */}
@@ -166,7 +220,7 @@ export function GuessGame() {
               Final
             </p>
             <p className="text-lg font-black text-[#f5f6f7] uppercase tracking-tight">
-              {player.name}
+                {mysteryPlayer}
             </p>
             <p className="font-mono text-sm text-tint-7 mt-2 bg-shade-9 border border-tint-9 px-4 py-1 rounded-md w-fit">
               Solved in {guessCount} guess{guessCount === 1 ? '' : 'es!'}
@@ -183,3 +237,4 @@ export function GuessGame() {
       </div>
   )
 }
+

@@ -15,10 +15,6 @@ type Question = {
     isCorrect: boolean | null;
 }
 
-type Quiz = {
-    questions: Question[]
-}
-
 export function Quiz() {
     const [questions, setQuestions] = useState<Question[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -34,21 +30,28 @@ export function Quiz() {
     const [points, setPoints] = useState(0);
 
     useEffect(() => {
-        fetch("http://localhost:8000/api/quiz")
+        const controller = new AbortController();
+
+        fetch("http://localhost:8000/api/quiz", { signal: controller.signal })
         .then(response => {
             if (!response.ok) throw new Error (`Network request failed: ${response.status}`);
             return response.json();
         })
-        .then((data: Quiz) => {
-            const dataInfo = data.questions.map((q) => ({
+        .then((data: Question[]) => {
+            console.log('data recieved', data);
+            const dataInfo = data.map((q) => ({
                 ...q,
                 selectedAnswer: null,
                 isCorrect: null,
             }));
             setQuestions(dataInfo)
         })
-        .catch((err) => setError(err.message))
+        .catch((err) => {
+            if (err.name !== "AbortError") setError(err.message);
+        })
         .finally(() => setIsLoading(false));
+
+        return () => controller.abort();
     }, [])
 
     const activeQuestions = (!isFinished) ? questions.slice(current, current + 1) : questions;
@@ -159,7 +162,7 @@ export function Quiz() {
                             </div>
 
                             {/* Question Description */}
-                            <p className="text-base font-bold text-gray-100">{q.description}</p>
+                            <p className="font-bold text-gray-100">{q.description}</p>
 
                             {/* Answers Section */}
                             <div className="space-y-2 text-sm">

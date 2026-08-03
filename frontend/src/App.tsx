@@ -4,6 +4,7 @@ import { Button } from './components/ui/button.tsx';
 import { Sheet, SheetContent, SheetTrigger } from './components/ui/sheet.tsx';
 import { Quiz } from './games/quiz.tsx';
 import { GuessGame } from './games/guess.tsx';
+import { Leaderboard } from './leaderboard.tsx';
 import { Card } from "./components/ui/card";
 import { BookCheckIcon, FileQuestionMarkIcon } from 'lucide-react';
 
@@ -16,11 +17,11 @@ function StartCard({ value, onCardClick}: { value: string, onCardClick: () => vo
 }
 
 // Save the current active game in localStorage
-type Game = 'quiz' | 'guess' | null;
+type Game = string | null;
 
 function getInitialGame(): Game {
   const stored = localStorage.getItem('activeGame');
-  return stored === 'quiz' || stored === 'guess' ? stored : null;
+  return stored ? stored : null;
 }
 
 function App() {
@@ -43,9 +44,9 @@ function App() {
 
         {/* Desktop Menu */}
         <div className="hidden md:flex gap-10 *:tracking-wide *:p-1 *:text-[1.3rem]">
-          <span className='nav-hover' onClick={() => setActiveGame(null)}>Home</span>
           <span className='nav-hover' onClick={() => setActiveGame('quiz')}>Quiz</span>
           <span className='nav-hover' onClick={() => setActiveGame('guess')}>Guesser</span>
+          <span className='nav-hover' onClick={() => setActiveGame('leaderboard')}>LeaderBoard</span>
         </div>
 
         {/* Mobile Menu */}
@@ -59,9 +60,9 @@ function App() {
 
             <SheetContent side="right" className='bg-shade-9'>
               <div className="mt-12 flex flex-col items-center gap-4 px-8">
-                <span className='nav-hover mobile-nav' onClick={() => setActiveGame(null)}>Home</span>
                 <span className='nav-hover mobile-nav' onClick={() => setActiveGame('quiz')}>Quiz</span>
                 <span className='nav-hover mobile-nav' onClick={() => setActiveGame('guess')}>Guesser</span>
+                <span className='nav-hover mobile-nav' onClick={() => setActiveGame('leaderboard')}>LeaderBoard</span>
               </div>
             </SheetContent>
           </Sheet>
@@ -72,6 +73,7 @@ function App() {
 
   const isQuiz = activeGame === 'quiz';
   const isGuess = activeGame === 'guess';
+  const isLeaderboard = activeGame === 'leaderboard';
   const isNull = activeGame === null; 
 
   const iconSize = 130;
@@ -105,6 +107,8 @@ function App() {
         {isQuiz && <Quiz />}
         
         {isGuess && <GuessGame />}
+
+        {isLeaderboard && <Leaderboard />}
         
       </div>
     </>

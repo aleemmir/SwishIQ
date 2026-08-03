@@ -1,4 +1,4 @@
-from app.models.quizModels import Question, CorrectAnswers
+from app.models.quizModels import Question, UserAnswer, CorrectAnswer
 
 questions = [
     Question(
@@ -18,16 +18,31 @@ questions = [
     ),
 ]
 
-answers = [
-    CorrectAnswers(
+user_answers = [
+    UserAnswer(
+        id='1',
+        selectedAnswer=None,
+    ),
+    UserAnswer(
+        id='2',
+        selectedAnswer=None,
+    ),
+    UserAnswer(
+        id='3',
+        selectedAnswer=None,
+    ),
+]
+
+correct_answers = [
+    CorrectAnswer(
         id= '1',
         correctAnswer="Knicks",
     ),
-    CorrectAnswers(
+    CorrectAnswer(
         id= '2',
         correctAnswer="Shai",
     ),
-    CorrectAnswers(
+    CorrectAnswer(
         id= '3',
         correctAnswer="6",
     ),

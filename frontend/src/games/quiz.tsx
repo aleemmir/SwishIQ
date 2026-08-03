@@ -10,10 +10,21 @@ type Question = {
     id: string;
     description: string;
     answers: string[];
-    correctAnswer: string;
     selectedAnswer: string | null;
+    correctAnswer: string | null;
     isCorrect: boolean | null;
 }
+
+type UserAnswer = {
+    id: string;
+    selectedAnswer: string;
+}
+
+type QuizPublic = {
+    questions: Question[]
+    userAnswers: UserAnswer[]
+}
+
 
 export function Quiz() {
     const [questions, setQuestions] = useState<Question[]>([]);
@@ -21,6 +32,7 @@ export function Quiz() {
     const [error, setError] = useState<string | null>(null);
 
     const [current, setCurrent] = useState(0);
+    const [userAnswers, setUserAnswers] = useState<UserAnswer[]>([])
     const [disableSubmitBtn, setDisableSubmitBtn] = useState(true);
 
     const [isFinished, setIsFinished] = useState(false);
@@ -37,14 +49,16 @@ export function Quiz() {
             if (!response.ok) throw new Error (`Network request failed: ${response.status}`);
             return response.json();
         })
-        .then((data: Question[]) => {
-            console.log('data recieved', data);
-            const dataInfo = data.map((q) => ({
+        .then((data: QuizPublic) => {
+            const questionInfo = data.questions.map((q) => ({
                 ...q,
                 selectedAnswer: null,
+                correctAnswer: null,
                 isCorrect: null,
-            }));
-            setQuestions(dataInfo)
+            }))
+            console.log('data recieved', data);
+            setQuestions(questionInfo)
+            setUserAnswers(data.userAnswers)
         })
         .catch((err) => {
             if (err.name !== "AbortError") setError(err.message);
@@ -56,10 +70,15 @@ export function Quiz() {
 
     const activeQuestions = (!isFinished) ? questions.slice(current, current + 1) : questions;
     
-    function handleAnswerChange(description: string, answer: string) {
-        setQuestions((prev) =>
-            prev.map((q) => (q.description === description ? { ...q, selectedAnswer: answer } : q))
+    function handleAnswerChange(questionId: string, answer: string) {
+        setUserAnswers(prevAnswers =>
+            prevAnswers.map(item => item.id === questionId ? { ...item, selectedAnswer: answer } : item
+            )
         );
+
+        setQuestions(prev => 
+            prev.map((q) => (q.id === questionId ? { ...q, selectedAnswer: answer } : q
+            )));
 
         setTimeout(() => {
             nextQuestion();
@@ -76,28 +95,22 @@ export function Quiz() {
     const handleSubmit = async (e: any) => {
         e.preventDefault();
 
-        const answers = questions.filter((q) => q.selectedAnswer !== null).map((q) => ({
-            questionId: q.id,
-            selectedAnswer: q.selectedAnswer as String
-        }));
-
         try {
             const response = await fetch('http://localhost:8000/api/quiz/submit', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ answers, seconds })
+                body: JSON.stringify({ answers: userAnswers, seconds })
             })
-            const result = await response.json();
-            setScore(result.score)
-            setPoints(result.points)
+            const serverResult = await response.json();
+            setQuestions(serverResult.questions);
+            setScore(serverResult.score);
+            setPoints(serverResult.points)
+            console.log(serverResult);
         } catch (error) {
             console.error('Failed to submit quiz:', error);
         } finally {
-            setQuestions((prev) =>
-                prev.map((q) => ({ ...q, isCorrect: q.selectedAnswer === q.correctAnswer }))
-            );
             setIsFinished(true);
         }
     }
@@ -141,8 +154,7 @@ export function Quiz() {
                 </div>
 
                 {questions.map((q, i) => {
-                    // 1. Subtle, accessible background colors with matching borders
-                    const cardStyle = q.isCorrect 
+                    const cardStyle = q.isCorrect
                         ? "bg-green-950/30" 
                         : "bg-red-950/30";
 
@@ -209,7 +221,7 @@ export function Quiz() {
 
                     <RadioGroup
                         value={question.selectedAnswer ?? ""}
-                        onValueChange={(answer) => handleAnswerChange(question.description, answer)}
+                        onValueChange={(answer) => handleAnswerChange(question.id, answer)}
                     >
                         {question.answers.map((answer) => {
                             const id = `${question.description}-${answer}`;
@@ -222,6 +234,7 @@ export function Quiz() {
                         })}
                     </RadioGroup>
 
+                    
                     {question.isCorrect !== null && (
                         <p className={question.isCorrect ? "text-green-600" : "text-red-600"}>
                             {question.isCorrect ? "Correct!" : "Incorrect"}

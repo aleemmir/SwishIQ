@@ -1,13 +1,20 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
-from app.models.quizModels import Question, QuizSubmission, QuizResult
+from contextlib import asynccontextmanager
+from app.db import create_db_and_tables, SessionDep
+from app.models.quizModels import QuizPublic, QuizSubmission, QuestionResult, QuizResult
 from app.models.guessGameModels import GuessGameInitial, GuessSubmission, GuessRespone
-from app.data.quizData import questions, answers
+from app.models.dbModels import QuizResultDB, GuessResultDB
+from app.data.quizData import questions, user_answers, correct_answers
 from app.data.guessGameData import player, hints
 from app.data.activePlayerList import activePlayers
 
-app = FastAPI(title="NBA Games API")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    create_db_and_tables()
+    yield
+
+app = FastAPI(title="NBA Games API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -18,39 +25,63 @@ app.add_middleware(
 
 # Quiz Game
 
-@app.get("/api/quiz", response_model=list[Question])
+@app.get("/api/quiz", response_model=QuizPublic)
 def get_quiz():
-    return questions
+    return QuizPublic(questions=questions, userAnswers=user_answers)
 
 @app.post('/api/quiz/submit')
-async def get_quiz_results(data: QuizSubmission):
+async def get_quiz_results(data: QuizSubmission, session: SessionDep):
     if not questions:
         return QuizResult(score=0, points=0)
 
-    correct_map = {ca.id: ca.correctAnswer for ca in answers}
+    seconds = data.seconds
 
+    correct_map = {ca.id: ca.correctAnswer for ca in correct_answers}
     user_answers = {ans.id: ans.selectedAnswer for ans in data.answers}
-    
+
     score = 0
-    for id, correctAnswer in correct_map.items():
-        if user_answers.get(id) == correctAnswer:
+    questionResults: list[QuestionResult] = []
+
+    for q in questions:
+        selectedAnswer = user_answers.get(q.id)
+        correctAnswer = correct_map.get(q.id)
+        isCorrect = selectedAnswer == correctAnswer
+
+        if isCorrect:
             score += 1
 
+        questionResults.append(
+            QuestionResult(
+                id=q.id,
+                description=q.description,
+                selectedAnswer=selectedAnswer,
+                correctAnswer=correctAnswer,
+                isCorrect=isCorrect,
+            )
+        )
+    
     total_q = len(questions)
     weight = 50
     accuracy_ratio = score / total_q
+
+    percentage = score / total_q
 
     # Base points awarded for accuracy
     base_points = weight * accuracy_ratio
 
     # Adjust for time
-    if data.seconds < 150:
-        time_bonus = weight + ((150 - data.seconds) / 150)
+    if seconds < 150:
+        time_bonus = weight + ((150 - seconds) / 150)
         points = round(base_points * time_bonus)
     else:
         points = round(base_points)
 
-    return QuizResult(score=score, points=points)
+    # Commit data to the database
+    result_row = QuizResultDB(user_id=None, score=score, total_questions=total_q, percentage=percentage, seconds=seconds, points=points)
+    session.add(result_row)
+    session.commit()
+
+    return QuizResult(score=score, points=points, questions=questionResults)
 
 # Guessing Game
 
@@ -59,7 +90,8 @@ def get_guess_game():
     return GuessGameInitial(hint=hints[0], activePlayers=activePlayers)
 
 @app.post('/api/guess/submit')
-async def get_guess_game_results(data: GuessSubmission):
+async def get_guess_game_results(data: GuessSubmission, session: SessionDep):
+    seconds = data.seconds
     
     guesses = data.guesses
     guessCount = len(guesses)
@@ -78,12 +110,19 @@ async def get_guess_game_results(data: GuessSubmission):
     base_points = weight * accuracy_ratio
 
     # Adjust for time
-    if data.seconds < 300 and gameOver == True:
-        time_bonus = weight + ((300 - data.seconds) / 300)
+    if seconds < 300 and gameOver == True:
+        time_bonus = weight + ((300 - seconds) / 300)
         points = round(base_points * time_bonus)
-    elif data.seconds > 300 and gameOver == True:
+    elif seconds > 300 and gameOver == True:
         points = round(base_points)
     else:
         points = None
+
+    # Commit data to the database
+    if gameOver:
+            result = GuessResultDB(user_id=None, guess_count=guessCount, is_correct=isCorrect, mystery_player_name=player, seconds=seconds, points=points)
+            session.add(result)
+            session.commit()
+    
 
     return GuessRespone(isCorrect=isCorrect, nextHint=nextHint, gameOver=gameOver, playerName=mysteryPlayer, points=points)

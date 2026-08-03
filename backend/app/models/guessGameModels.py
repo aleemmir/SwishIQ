@@ -17,4 +17,4 @@ class GuessRespone(BaseModel):
   nextHint: str| None = None
   gameOver: bool
   playerName: str | None = None
-  points: int
+  points: int | None = None

@@ -145,6 +145,12 @@
   @apply text-red-300 bg-red-500/10 border border-red-100/30
 }
 
+.lb-btn {
+  @apply text-white font-mono font-bold tracking-widest py-1 px-8 uppercase bg-shade-5 border-white rounded-sm w-36
+  hover:bg-base hover:scale-110 
+  transition 
+}
+
 /*
   Possible colors:
   oklch(49.1% 0.27 292.581) (Violet-700)

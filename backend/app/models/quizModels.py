@@ -6,24 +6,35 @@ class Question(BaseModel):
     id: str
     description: str
     answers: list[str]
-    selectedAnswer: str | None = None
-    isCorrect: bool | None = None
 
-class CorrectAnswers(BaseModel):
+class UserAnswer(BaseModel):
+   id: str
+   selectedAnswer: str | None = None
+
+class QuizPublic(BaseModel):
+   questions: list[Question]
+   userAnswers: list[UserAnswer]
+
+class CorrectAnswer(BaseModel):
    id: str
    correctAnswer: str
 
-class QuizAnswer(BaseModel):
-   id: str
-   selectedAnswer: str
-
 class QuizSubmission(BaseModel):
-   answers: list[QuizAnswer]
+   answers: list[UserAnswer]
    seconds: int
+
+class QuestionResult(BaseModel):
+   id: str
+   description: str
+   selectedAnswer: str | None
+   correctAnswer: str
+   isCorrect: bool
 
 class QuizResult(BaseModel):
    score: int
    points: int
+   questions: list[QuestionResult]
+
 
 
 

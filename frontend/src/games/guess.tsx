@@ -28,7 +28,7 @@ type GuessResponse = {
     nextHint: string | null;
     gameOver: boolean;
     playerName: string | null;
-    points: number;
+    points: number | null;
 }
     
 
@@ -43,7 +43,7 @@ export function GuessGame() {
   const [guesses, setGuesses] = useState<UserGuess[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [hasWon, setHasWon] = useState(false);
-  const [points, setPoints] = useState(0);
+  const [points, setPoints] = useState<number | null>(0);
 
   const [isFinished, setIsFinished] = useState(false);
   const seconds = Timer(isFinished);
@@ -116,7 +116,7 @@ export function GuessGame() {
   if (isLoading) {
       return (
           <div className="quiz-error">
-              <p className="text-gray-400 text-lg">Loading quiz...</p>
+              <p className="text-gray-400 text-lg">Loading guessing game...</p>
           </div>
       );
   }
@@ -124,7 +124,7 @@ export function GuessGame() {
   if (error) {
       return (
           <div className="quiz-error">
-              <p className="text-red-500 text-lg">Failed to load quiz: {error}</p>
+              <p className="text-red-500 text-lg">Failed to load guessing game: {error}</p>
           </div>
       );
   }

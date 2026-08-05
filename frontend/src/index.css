@@ -151,6 +151,26 @@
   transition 
 }
 
+.lb-row {
+  @apply grid items-center justify-items-center w-full h-10 *:text-[clamp(0.5rem,1.85vw,1.25rem)] p-3
+}
+
+.lb-header {
+  @apply bg-shade-5 border-b border-tint-5
+}
+
+.lb-body {
+ @apply bg-tint-1 border-b border-tint-9
+}
+
+.lb-row-quiz {
+  @apply grid-cols-[0.5fr_1fr_1fr_1fr_1fr_1fr];
+}
+
+.lb-row-guess {
+  @apply grid-cols-[0.5fr_1fr_1fr_1fr_2fr_1fr_1fr];
+}
+
 /*
   Possible colors:
   oklch(49.1% 0.27 292.581) (Violet-700)

@@ -1,20 +1,136 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "./components/ui/button";
 
+type QuizResult = {
+  id: number;
+  user_id: number | null;
+  score: number;
+  total_questions: number;
+  percentage: number;
+  seconds: number;
+  points: number | null;
+  played_at: string;
+}
+
+type GuessResult = {
+  id: number;
+  user_id: number | null;
+  guess_count: number;
+  is_correct: boolean;
+  mystery_player_name: string;
+  seconds: number;
+  points: number | null;
+  played_at: string;
+}
+
+type LeaderboardResponse = {
+  quiz: QuizResult[];
+  guess: GuessResult[];
+}
+
 export function Leaderboard() {
+    const [gameData, setGameData] = useState<LeaderboardResponse>()
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    const [currentGame, setCurrentGame] = useState<GuessResult[] | QuizResult[] | undefined>();
+
+    const quizData = currentGame == gameData?.quiz;
+    const guessData = currentGame == gameData?.guess;
+
+    useEffect(() => {
+        fetch("http://localhost:8000/api/leaderboard")
+        .then(response => {
+            if (!response.ok) throw new Error (`Network request failed: ${response.status}`);
+            return response.json();
+        })
+        .then((data: LeaderboardResponse) => {
+            setGameData(data);
+            // Initially set current game to Quiz
+            setCurrentGame(data.quiz)
+        })
+        .catch((err) => {
+            setError(err.message);
+        })
+        .finally(() => setIsLoading(false));
+    }, [])
+
+    function handleGameChange(game: QuizResult[] | GuessResult[] | undefined) {
+        setCurrentGame(game);
+    }
+
+    if (isLoading) {
+        return (
+            <div className="quiz-error">
+                <p className="text-gray-400 text-lg">Loading Leaderboard...</p>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="quiz-error">
+                <p className="text-red-500 text-lg">Failed to load leaderboard: {error}</p>
+            </div>
+        );
+    }
+    
     return (
        <div className="w-full min-h-screen flex flex-col items-center">
-
             <div className="mt-8">
-                <Button className="lb-btn">Quiz</Button>
-                <Button className="lb-btn">Guesser</Button>
+                <Button className="lb-btn" onClick={() => handleGameChange(gameData?.quiz)}>Quiz</Button>
+                <Button className="lb-btn" onClick={() => handleGameChange(gameData?.guess)}>Guesser</Button>
             </div>
 
-            <div className="flex flex-col items-center p-6 gap-15 mt-4 *:w-175 rounded-sm min-w-75 w-[80%] max-w-250 bg-tint-5 border-2 border-white">
+            <div className="flex flex-col overflow-hidden items-center justify-center mt-8 rounded-sm min-w-75 w-[80%] max-w-250 border-2 border-white">
 
+                {quizData && (
+                    <>
+                        <div className="lb-row lb-header lb-row-quiz">
+                            {quiz_headers.map((header) => (
+                                <span key={header}>{header}</span>
+                            ))}
+                        </div>
+                        {gameData?.quiz.map(({ id, user_id, score, total_questions, percentage, seconds, points }, i) => (
+                            <div key={i} className="lb-row lb-body lb-row-quiz">
+                                <span>{id}</span>
+                                <span>{user_id == null ? 'Guest' : user_id}</span>
+                                <span>{`${score}/${total_questions}`}</span>
+                                <span>{percentage}</span>
+                                <span>{seconds}</span>
+                                <span>{points}</span>
+                            </div>
+                        ))}
+                    </>
+                )}
 
+                {guessData && (
+                    <>
+                        <div className="lb-row lb-header lb-row-guess">
+                            {guess_headers.map((header) => (
+                                <span key={header}>{header}</span>
+                            ))}
+                        </div>
 
+                        {gameData?.guess.map(({ id, user_id, is_correct, guess_count, mystery_player_name, seconds, points}, i) => (
+                            <div key={i} className="lb-row lb-body lb-row-guess">
+                                <span>{id}</span>
+                                <span>{user_id == null ? 'Guest' : user_id}</span>
+                                <span>{is_correct ? 'Correct' : 'Incorrect'}</span>
+                                <span>{guess_count}</span>
+                                <span>{mystery_player_name}</span>
+                                <span>{seconds}</span>
+                                <span>{points}</span>
+                            </div>
+                        ))}
+                    </>
+                )}
+                
             </div>
        </div>
     )
 }
+
+const quiz_headers = ['Rank', 'User', 'Score', 'Percentage', 'Time', 'Points'];
+const guess_headers = ['Rank', 'User', 'Result', 'Guesses', 'Mystery_Player', 'Time', 'Points']
+

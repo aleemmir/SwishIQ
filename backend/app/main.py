@@ -8,6 +8,7 @@ from app.models.dbModels import QuizResultDB, GuessResultDB
 from app.data.quizData import questions, user_answers, correct_answers
 from app.data.guessGameData import player, hints
 from app.data.activePlayerList import activePlayers
+from sqlmodel import select
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -64,7 +65,7 @@ async def get_quiz_results(data: QuizSubmission, session: SessionDep):
     weight = 50
     accuracy_ratio = score / total_q
 
-    percentage = score / total_q
+    percentage = round((score / total_q) * 100)
 
     # Base points awarded for accuracy
     base_points = weight * accuracy_ratio
@@ -126,3 +127,22 @@ async def get_guess_game_results(data: GuessSubmission, session: SessionDep):
     
 
     return GuessRespone(isCorrect=isCorrect, nextHint=nextHint, gameOver=gameOver, playerName=mysteryPlayer, points=points)
+
+
+# Leaderboard
+@app.get('/api/leaderboard')
+def get_database_data(session: SessionDep):
+    quiz_results = session.exec(
+        select(QuizResultDB).order_by(QuizResultDB.points.desc()).limit(100)
+    ).all()
+
+    guess_results = session.exec(
+        select(GuessResultDB).order_by(GuessResultDB.points.desc()).limit(100)
+    ).all()
+
+    return {
+        'quiz': quiz_results,
+        'guess': guess_results,
+    }
+
+        

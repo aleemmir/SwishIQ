@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlmodel import SQLModel, Field, Relationship
+from sqlmodel import SQLModel, Field
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
@@ -7,8 +7,15 @@ def utc_now() -> datetime:
 class User(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     username: str = Field(unique=True, index=True)
-    email: str = Field(unique=True, index=True)
     hashed_password: str
+    created_at: datetime = Field(default_factory=utc_now)
+
+class RefreshToken(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    jti: str = Field(unique=True, index=True)
+    expires_at: datetime
+    revoked_at: datetime | None = Field(default=None)
     created_at: datetime = Field(default_factory=utc_now)
 
 class QuizResultDB(SQLModel, table=True):
@@ -20,6 +27,13 @@ class QuizResultDB(SQLModel, table=True):
     seconds: int
     points: int | None = None
     played_at: datetime = Field(default_factory=utc_now)
+
+class QuizSessionDB(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    question_id: str
+    description: str
+    correct_answer: str
+    created_at: datetime = Field(default_factory=utc_now)
 
 class GuessResultDB(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)

@@ -35,6 +35,10 @@ class QuizResult(BaseModel):
    points: int
    questions: list[QuestionResult]
 
+class DataPayload(BaseModel):
+   answersResult: Question
+   correctAnswer: CorrectAnswer
 
-
-
+class QuizGeneratedData(BaseModel):
+   questions: list[Question]
+   correct_answers: list[CorrectAnswer]

@@ -104,7 +104,23 @@
 }
 
 .nav-hover {
-  @apply transition hover:bg-base/50 hover:scale-110
+  @apply transition hover:bg-base/50 hover:scale-110 flex items-center
+}
+
+.nav-active-logo {
+  @apply transition text-[1.3rem] underline text-tint-1 scale-110 font-bold cursor-pointer
+}
+
+.nav-active-link {
+  @apply transition text-[1.1rem] underline text-tint-1 scale-110
+}
+
+.logo {
+  @apply text-[1.3rem] font-bold cursor-pointer transition
+}
+
+.link {
+  @apply text-gray-300 text-[1.1rem]
 }
 
 .mobile-nav {
@@ -145,10 +161,18 @@
   @apply text-red-300 bg-red-500/10 border border-red-100/30
 }
 
+/* Leaderboard */
+
 .lb-btn {
-  @apply text-white font-mono font-bold tracking-widest py-1 px-8 uppercase bg-shade-5 border-white rounded-sm w-36
-  hover:bg-base hover:scale-110 
-  transition 
+  @apply text-white font-mono font-bold tracking-widest py-1 px-8 uppercase bg-gray-800 border-white rounded-sm w-36 transition 
+}
+
+.lb-active {
+  @apply transition bg-base scale-120 font-bold
+}
+
+.lb-hover {
+  @apply hover:bg-shade-9 hover:scale-120 hover:font-bold
 }
 
 .lb-row {
@@ -169,6 +193,27 @@
 
 .lb-row-guess {
   @apply grid-cols-[0.5fr_1fr_1fr_1fr_2fr_1fr_1fr];
+}
+
+/* Auth */
+.auth-mt {
+  @apply mt-2
+}
+
+.auth-card {
+  @apply border-1 border-white bg-shade-5
+}
+
+.auth-label {
+  @apply text-[16px]
+}
+
+.auth-input {
+  @apply border border-tint-9 bg-shade-7 text-[1rem] py-5 px-3
+}
+
+.auth-btn {
+  @apply bg-tint-1 text-white tracking-wider hover:bg-tint-7 hover:text-black border-2 border-tint-5
 }
 
 /*

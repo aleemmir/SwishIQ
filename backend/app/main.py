@@ -1,14 +1,17 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Response, Request, HTTPException, status, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from typing import Annotated
 from contextlib import asynccontextmanager
 from app.db import create_db_and_tables, SessionDep
-from app.models.quizModels import QuizPublic, QuizSubmission, QuestionResult, QuizResult
+from app.auth import UserPublic, Tokens, TokenResponse, Signup, Login, create_user, login_user, get_current_user, refresh_user, logout_user
+from app.models.quizModels import QuizPublic, QuizSubmission, QuestionResult, QuizResult, UserAnswer
 from app.models.guessGameModels import GuessGameInitial, GuessSubmission, GuessRespone
-from app.models.dbModels import QuizResultDB, GuessResultDB
-from app.data.quizData import questions, user_answers, correct_answers
+from app.models.dbModels import QuizResultDB, QuizSessionDB, GuessResultDB
 from app.data.guessGameData import player, hints
 from app.data.activePlayerList import activePlayers
-from sqlmodel import select
+from sqlmodel import select, delete
+
+from backend.app.generation.generateQuizData import generate_questions
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -24,28 +27,95 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# authentication
+@app.post("/signup", response_model=UserPublic)
+async def signup(payload: Signup, session: SessionDep):
+    return create_user(session, payload.username, payload.password)
+
+@app.post("/login", response_model=TokenResponse)
+async def login(payload: Login, session: SessionDep, response: Response):
+    auth_tokens = login_user(session, payload.username, payload.password)
+
+    response.set_cookie(
+        key="refresh_token",
+        value=auth_tokens.refresh_token,
+        httponly=True,
+        secure=False,
+        samesite="strict",
+        max_age=30*24*60*60
+    )
+
+    return TokenResponse(access_token=auth_tokens.access_token, token_type=auth_tokens.token_type)
+
+@app.post("/refresh", response_model=TokenResponse)
+async def refresh(request: Request, response: Response, session: SessionDep):
+    refresh_token = request.cookies.get("refresh_token")
+    
+    if not refresh_token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing refresh token.")
+
+    auth_tokens = refresh_user(session, refresh_token)
+
+    response.set_cookie(
+        key="refresh_token",
+        value=auth_tokens.refresh_token,
+        httponly=True,
+        secure=False, 
+        samesite="strict",
+        max_age=30*24*60*60
+    )
+
+    return TokenResponse(access_token=auth_tokens.access_token, token_type=auth_tokens.token_type) 
+
+@app.post("/logout")
+async def logout(request: Request, response: Response, session: SessionDep):
+    refresh_token = request.cookies.get("refresh_token")
+
+    if refresh_token:
+        logout_user(session, refresh_token)
+
+    response.delete_cookie("refresh_token")
+
+    return {"message": "Logged out."}
+
+@app.get("/profile", response_model=UserPublic)
+async def profile(current_user: Annotated[UserPublic, Depends(get_current_user)]):
+    return current_user
+
 # Quiz Game
 
 @app.get("/api/quiz", response_model=QuizPublic)
-def get_quiz():
-    return QuizPublic(questions=questions, userAnswers=user_answers)
+async def get_quiz(session: SessionDep):
+    quiz = generate_questions()
+
+    #session.exec(delete(QuizSessionDB))
+    #session.commit()
+
+    for ca, q in zip(quiz.correct_answers, quiz.questions):
+        session.add(QuizSessionDB(question_id=ca.id, description=q.description, correct_answer=ca.correctAnswer))
+    session.commit()
+
+    user_answers = [UserAnswer(id=q.id) for q in quiz.questions]
+
+    return QuizPublic(questions=quiz.questions, userAnswers=user_answers)
 
 @app.post('/api/quiz/submit')
 async def get_quiz_results(data: QuizSubmission, session: SessionDep):
-    if not questions:
-        return QuizResult(score=0, points=0)
+    rows = session.exec(select(QuizSessionDB)).all()
+    if not rows:
+        raise HTTPException(status_code=404, detail='Quiz Session not found or expired.')
 
     seconds = data.seconds
 
-    correct_map = {ca.id: ca.correctAnswer for ca in correct_answers}
+    correct_map = {row.question_id: row.correct_answer for row in rows}
+    description_map = {row.question_id: row.description for row in rows}
     user_answers = {ans.id: ans.selectedAnswer for ans in data.answers}
 
     score = 0
     questionResults: list[QuestionResult] = []
 
-    for q in questions:
-        selectedAnswer = user_answers.get(q.id)
-        correctAnswer = correct_map.get(q.id)
+    for q_id, correctAnswer in correct_map.items():
+        selectedAnswer = user_answers.get(q_id)
         isCorrect = selectedAnswer == correctAnswer
 
         if isCorrect:
@@ -53,15 +123,15 @@ async def get_quiz_results(data: QuizSubmission, session: SessionDep):
 
         questionResults.append(
             QuestionResult(
-                id=q.id,
-                description=q.description,
+                id=q_id,
+                description=description_map[q_id],
                 selectedAnswer=selectedAnswer,
                 correctAnswer=correctAnswer,
                 isCorrect=isCorrect,
             )
         )
     
-    total_q = len(questions)
+    total_q = len(rows)
     weight = 50
     accuracy_ratio = score / total_q
 
@@ -145,4 +215,7 @@ def get_database_data(session: SessionDep):
         'guess': guess_results,
     }
 
-        
+@app.get('/api/test')
+def generate_Data():
+    quiz = generate_questions()
+    return quiz.correct_answers

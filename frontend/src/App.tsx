@@ -5,22 +5,16 @@ import { Sheet, SheetContent, SheetTrigger } from './components/ui/sheet.tsx';
 import { Quiz } from './games/quiz.tsx';
 import { GuessGame } from './games/guess.tsx';
 import { Leaderboard } from './leaderboard.tsx';
+import { Signup } from './auth/signup.tsx';
+import { Login } from './auth/login.tsx';
 import { Card } from "./components/ui/card";
 import { BookCheckIcon, FileQuestionMarkIcon } from 'lucide-react';
-
-function StartCard({ value, onCardClick}: { value: string, onCardClick: () => void }) {
-  return (
-    <Card className='game-card hover:bg-[oklch(0.27_0_0)]' onClick={onCardClick}>
-      {value}
-    </Card>
-  );
-}
 
 // Save the current active game in localStorage
 type Game = string | null;
 
 function getInitialGame(): Game {
-  const stored = localStorage.getItem('activeGame');
+  const stored = sessionStorage.getItem('activeGame');
   return stored ? stored : null;
 }
 
@@ -29,24 +23,48 @@ function App() {
 
   useEffect(() => {
     if (activeGame) {
-      localStorage.setItem('activeGame', activeGame);
+      sessionStorage.setItem('activeGame', activeGame);
     } else {
-      localStorage.removeItem('activeGame');
+      sessionStorage.removeItem('activeGame');
     }
   }, [activeGame])
 
   function NavBar() {
     return (
-      <div className='flex items-center justify-between w-full gap-8 px-8 py-4 border-b border-white/10'>
-        <span className="text-[1.5rem] font-bold tracking-tight cursor-pointer transition nav-hover p-1" onClick={() => setActiveGame(null)}>
-        🏀 Daily NBA
-        </span>
-
+      <div className='grid grid-cols-[2.5fr_1fr] items-center justify-items-center w-full gap-4 px-8 py-2 border-b border-white/10 *:w-full *:h-full'>
         {/* Desktop Menu */}
-        <div className="hidden md:flex gap-10 *:tracking-wide *:p-1 *:text-[1.3rem]">
-          <span className='nav-hover' onClick={() => setActiveGame('quiz')}>Quiz</span>
-          <span className='nav-hover' onClick={() => setActiveGame('guess')}>Guesser</span>
-          <span className='nav-hover' onClick={() => setActiveGame('leaderboard')}>LeaderBoard</span>
+        <div className="flex gap-10">
+          <span className={`nav-hover ${activeGame === null ? 'nav-active-logo' : 'logo'}`} 
+          onClick={() => setActiveGame(null)}>
+            🏀 Daily NBA
+          </span>
+
+          <span className={`nav-hover ${activeGame === 'quiz' ? 'nav-active-link' : 'link'}`} 
+          onClick={() => setActiveGame('quiz')}>
+            Quiz
+          </span>
+
+          <span className={`nav-hover ${activeGame === 'guess' ? 'nav-active-link' : 'link'}`} 
+          onClick={() => setActiveGame('guess')}>
+            Guesser
+          </span>
+
+          <span className={`nav-hover ${activeGame === 'leaderboard' ? 'nav-active-link' : 'link'}`} 
+          onClick={() => setActiveGame('leaderboard')}>
+            LeaderBoard
+          </span>
+        </div>
+
+        <div className='flex justify-end gap-10 *:nav-hover'>
+          <span className={`nav-hover ${activeGame === 'login' ? 'nav-active-link' : 'link'}`}
+          onClick={() => setActiveGame('login')}>
+            Login
+          </span>
+
+          <span className={`nav-hover ${activeGame === 'signup' ? 'nav-active-link' : 'link'}`}
+          onClick={() => setActiveGame('signup')}>
+            Sign Up
+          </span>
         </div>
 
         {/* Mobile Menu */}
@@ -71,10 +89,12 @@ function App() {
     )
   }
 
+  const isNull = activeGame === null; 
   const isQuiz = activeGame === 'quiz';
   const isGuess = activeGame === 'guess';
   const isLeaderboard = activeGame === 'leaderboard';
-  const isNull = activeGame === null; 
+  const isLogin = activeGame === 'login';
+  const isSignup = activeGame === 'signup';
 
   const iconSize = 130;
 
@@ -109,6 +129,10 @@ function App() {
         {isGuess && <GuessGame />}
 
         {isLeaderboard && <Leaderboard />}
+
+        {isLogin && <Login switchToSignup={() => setActiveGame('signup')}/>}
+
+        {isSignup && <Signup />}
         
       </div>
     </>

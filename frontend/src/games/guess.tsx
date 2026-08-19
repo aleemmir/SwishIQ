@@ -13,7 +13,7 @@ import { Check, X, Clock } from "lucide-react";
 
 type GuessGameInitial = {
   hint: string;
-  activePlayers: string[];
+  players: string[];
 }
 
 type UserGuess = {
@@ -63,7 +63,7 @@ export function GuessGame() {
       })
       .then((data: GuessGameInitial) => {
           console.log('data recieved', data);
-          setActivePlayers(data.activePlayers);
+          setActivePlayers(data.players);
           setHints((prev) => [...prev, data.hint]);
       })
       .catch((err) => {
@@ -238,3 +238,15 @@ export function GuessGame() {
   )
 }
 
+
+/* 
+Hints:
+
+I am {is active}
+I am a {postion}
+I am {height} tall
+I made by debut in {year}
+I have {count} all star appearances
+I {college}
+I have played for {teams}
+*/

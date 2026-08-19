@@ -6,12 +6,11 @@ from app.db import create_db_and_tables, SessionDep
 from app.auth import UserPublic, Tokens, TokenResponse, Signup, Login, create_user, login_user, get_current_user, refresh_user, logout_user
 from app.models.quizModels import QuizPublic, QuizSubmission, QuestionResult, QuizResult, UserAnswer
 from app.models.guessGameModels import GuessGameInitial, GuessSubmission, GuessRespone
-from app.models.dbModels import QuizResultDB, QuizSessionDB, GuessResultDB
-from app.data.guessGameData import player, hints
-from app.data.activePlayerList import activePlayers
+from app.models.dbModels import QuizResultDB, QuizSessionDB, GuessResultDB, GuessSessionDB
 from sqlmodel import select, delete
 
-from backend.app.generation.generateQuizData import generate_questions
+from app.generation.generateQuizData import generate_questions
+from app.generation.generateGuessData import get_player_list, get_mystery_player, GuessGamePayload
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -88,8 +87,8 @@ async def profile(current_user: Annotated[UserPublic, Depends(get_current_user)]
 async def get_quiz(session: SessionDep):
     quiz = generate_questions()
 
-    #session.exec(delete(QuizSessionDB))
-    #session.commit()
+    session.exec(delete(QuizSessionDB))
+    session.commit()
 
     for ca, q in zip(quiz.correct_answers, quiz.questions):
         session.add(QuizSessionDB(question_id=ca.id, description=q.description, correct_answer=ca.correctAnswer))
@@ -157,11 +156,48 @@ async def get_quiz_results(data: QuizSubmission, session: SessionDep):
 # Guessing Game
 
 @app.get("/api/guess", response_model=GuessGameInitial)
-def get_guess_game():
-    return GuessGameInitial(hint=hints[0], activePlayers=activePlayers)
+def get_guess_game(session: SessionDep):
+    players = get_player_list()
+
+    gameData = get_mystery_player()
+    mystery_player = gameData.player_name
+    hints = gameData.hints
+
+    session.exec(delete(GuessSessionDB))
+    session.commit()
+
+    session.add(GuessSessionDB(
+        player_name=mystery_player, 
+        isActive=hints[0],
+        position=hints[1],
+        height_inches=hints[2],
+        start_year=hints[3],
+        all_star_selections=hints[4],
+        colleges=hints[5],
+        teams=hints[6],
+        ))
+    session.commit()
+
+    return GuessGameInitial(hint=hints[0], players=players)
 
 @app.post('/api/guess/submit')
 async def get_guess_game_results(data: GuessSubmission, session: SessionDep):
+    row = session.exec(select(GuessSessionDB)).first()
+    if not row:
+        raise HTTPException(status_code=404, detail='Guess Game Session not found or expired.')
+
+    player = row.player_name
+
+    hints = [
+        row.isActive,
+        row.position,
+        row.height_inches,
+        row.start_year,
+        row.all_star_selections,
+        row.colleges,
+        row.teams,
+    ]
+    
     seconds = data.seconds
     
     guesses = data.guesses
@@ -191,9 +227,9 @@ async def get_guess_game_results(data: GuessSubmission, session: SessionDep):
 
     # Commit data to the database
     if gameOver:
-            result = GuessResultDB(user_id=None, guess_count=guessCount, is_correct=isCorrect, mystery_player_name=player, seconds=seconds, points=points)
-            session.add(result)
-            session.commit()
+        result = GuessResultDB(user_id=None, guess_count=guessCount, is_correct=isCorrect, mystery_player_name=player, seconds=seconds, points=points)
+        session.add(result)
+        session.commit()
     
 
     return GuessRespone(isCorrect=isCorrect, nextHint=nextHint, gameOver=gameOver, playerName=mysteryPlayer, points=points)
@@ -215,7 +251,6 @@ def get_database_data(session: SessionDep):
         'guess': guess_results,
     }
 
-@app.get('/api/test')
+@app.get('/api/test', response_model=GuessGamePayload)
 def generate_Data():
-    quiz = generate_questions()
-    return quiz.correct_answers
+    return get_mystery_player()

@@ -4,8 +4,6 @@ from pathlib import Path
 from pydantic import BaseModel
 from app.models.quizModels import Question, CorrectAnswer, DataPayload, QuizGeneratedData
 
-
-
 class DraftQuestionResult(BaseModel):
     answers: list[str]
     rand_season: int
@@ -45,7 +43,7 @@ def generate_questions() -> QuizGeneratedData:
         correct_answers=correct_answers
     )
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 def load_df(filename: str) -> pd.DataFrame:
     original_df = pd.read_csv(DATA_DIR / filename)

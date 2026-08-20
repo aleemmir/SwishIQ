@@ -5,6 +5,7 @@ import { Label } from "../components/ui/label.tsx";
 import { Card } from "../components/ui/card.tsx";
 import { Timer, formatTime } from "../utilities/timer.tsx";
 import { Check, X, Clock } from "lucide-react";
+import { Spinner } from "../components/ui/spinner.tsx";
 
 type Question = {
     id: string;
@@ -27,6 +28,8 @@ type QuizPublic = {
 
 
 export function Quiz() {
+    const [resetKey, setResetKey] = useState(0);
+
     const [questions, setQuestions] = useState<Question[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -36,7 +39,7 @@ export function Quiz() {
     const [disableSubmitBtn, setDisableSubmitBtn] = useState(true);
 
     const [isFinished, setIsFinished] = useState(false);
-    const seconds = Timer(isFinished);
+    const seconds = Timer(isFinished, resetKey);
 
     const [score, setScore] = useState(0);
     const [points, setPoints] = useState(0);
@@ -66,9 +69,24 @@ export function Quiz() {
         .finally(() => setIsLoading(false));
 
         return () => controller.abort();
-    }, [])
+    }, [resetKey])
 
     const activeQuestions = (!isFinished) ? questions.slice(current, current + 1) : questions;
+
+    function resetState() {
+        setTimeout(() => {
+            setQuestions([]);
+            setIsLoading(true);
+            setError(null);
+            setCurrent(0);
+            setUserAnswers([])
+            setDisableSubmitBtn(true);
+            setIsFinished(false);
+            setScore(0);
+            setPoints(0);
+            setResetKey(k => k + 1)
+        }, 500)
+    }
     
     function handleAnswerChange(questionId: string, answer: string) {
         setUserAnswers(prevAnswers =>
@@ -115,11 +133,11 @@ export function Quiz() {
         }
     }
 
-
     if (isLoading) {
         return (
-            <div className="quiz-error">
-                <p className="text-gray-400 text-lg">Loading quiz...</p>
+            <div className="w-full h-full flex items-center justify-center gap-3">
+                <Spinner className="size-6"/>
+                <p className="text-[24px]">Loading quiz...</p>
             </div>
         );
     }
@@ -128,14 +146,6 @@ export function Quiz() {
         return (
             <div className="quiz-error">
                 <p className="text-red-500 text-lg">Failed to load quiz: {error}</p>
-            </div>
-        );
-    }
-
-    if (questions.length === 0) {
-        return (
-            <div className="quiz-error">
-                <p className="text-gray-400 text-lg">No questions available.</p>
             </div>
         );
     }
@@ -153,13 +163,15 @@ export function Quiz() {
                     <p className="font-bold">Points: <span className="text-gray-400">{points}</span></p>
                 </div>
 
+                <button className="guess-play-again" onClick={resetState}>Play Again</button>
+
                 {questions.map((q, i) => {
                     const cardStyle = q.isCorrect
                         ? "bg-green-950/30" 
                         : "bg-red-950/30";
 
                     return (
-                        <Card key={i} className={`${cardStyle} w-[80%] p-3 sm:w-[70%] md:w-3/5 lg:w-1/2 flex flex-col gap-3 rounded-r-lg`}>
+                        <Card key={i} className={`${cardStyle} w-[80%] p-3 sm:w-[70%] md:w-3/5 lg:w-1/2 flex flex-col gap-3 rounded-r-lg border border-tint-5`}>
 
                             {/* Header Area */}
                             <div className="flex justify-between items-center">
@@ -217,7 +229,7 @@ export function Quiz() {
                     key={question.description} 
                     className="p-8 rounded-lg bg-base w-[80%] sm:w-[70%] md:w-3/5 lg:w-1/2 border-2 border-tint-7 shadow-2xl">
 
-                    <h3 className="font-semibold text-[28px] border-b border-white p-1 mb-4">{question.description}</h3>
+                    <h3 className="font-semibold text-[26px] border-b border-white p-1 mb-4">{question.description}</h3>
 
                     <RadioGroup
                         value={question.selectedAnswer ?? ""}
@@ -245,24 +257,23 @@ export function Quiz() {
 
             <Button disabled={disableSubmitBtn} onClick={handleSubmit} className="btn">Submit</Button>
 
-            <div className="p-12 w-full flex flex-col items-center gap-12 bg-shade-5">
-                <div className="flex gap-8">
+            <div className="p-12 w-screen flex flex-col items-center gap-12 bg-shade-5">
+                <div className="grid grid-cols-5 gap-8 w-full max-w-4xl">
                     {questions.map((question, i) => {
                         const isAnswered = question.selectedAnswer !== null;
-                        const baseStyle = 'px-8 py-5 rounded-sm bg-base hover:bg-shade-7 hover:scale-110 border border-white transition';
-                        const answerStyle = 'bg-gray-800 hover:scale-110 hover:bg-black text-white border border-white transition'
+                        const baseStyle = 'px-8 py-5 rounded-sm bg-base hover:bg-shade-7 hover:scale-110 border border-white transition text-center';
+                        const answerStyle = 'bg-gray-800 hover:scale-110 hover:bg-black text-white border border-white transition';
                         const activeStyle = isAnswered ? `${baseStyle} ${answerStyle}` : baseStyle;
                         return (
-                            <Card 
-                                key={question.description} 
+                            <Card
+                                key={question.description}
                                 onClick={() => setCurrent(i)}
                                 className={activeStyle}
-                                >{`Q${i + 1}`}
-                            </Card>
+                            >{`Q${i + 1}`}</Card>
                         )
                     })}
                 </div>
-            </div>    
+            </div>
         </div>
     );
 }

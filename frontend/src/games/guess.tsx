@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useId } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Search } from "lucide-react"
 import {
   InputGroup,
@@ -9,6 +9,7 @@ import {
 import { Button } from "../components/ui/button.tsx"
 import { Timer, formatTime } from "../utilities/timer.tsx"
 import { Check, X, Clock } from "lucide-react";
+import { Spinner } from "../components/ui/spinner.tsx"
 
 
 type GuessGameInitial = {
@@ -33,7 +34,10 @@ type GuessResponse = {
     
 
 export function GuessGame() {
-  const [activePlayers, setActivePlayers] = useState<string[]>([]);
+  const [resetKey, setResetKey] = useState(0);
+  const [isResetting, setIsResetting] = useState(false);
+
+  const [players, setPlayers] = useState<string[]>([]);
   const [hints, setHints] = useState<string[]>([]);
   const [mysteryPlayer, setMysteryPlayer] = useState<string>("");
 
@@ -46,12 +50,24 @@ export function GuessGame() {
   const [points, setPoints] = useState<number | null>(0);
 
   const [isFinished, setIsFinished] = useState(false);
-  const seconds = Timer(isFinished);
+  const seconds = Timer(isFinished, resetKey);
 
-  const datalistId = useId();
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const guessCount = guesses.length;
+
+  const suggestions = inputValue.trim() === ''
+    ? []
+    : players.filter((name) =>
+        name.toLowerCase().includes(inputValue.toLowerCase())
+      );
+
+  function selectSuggestion(name: string) {
+    setInputValue(name);
+    setShowSuggestions(false);
+    inputRef.current?.focus();
+  }
               
   useEffect(() => {
       const controller = new AbortController();
@@ -63,21 +79,31 @@ export function GuessGame() {
       })
       .then((data: GuessGameInitial) => {
           console.log('data recieved', data);
-          setActivePlayers(data.players);
+          setPlayers(data.players);
           setHints((prev) => [...prev, data.hint]);
       })
       .catch((err) => {
             if (err.name !== "AbortError") setError(err.message);
       })
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        setIsLoading(false);
+        setIsResetting(false);
+      });
 
       return () => controller.abort();
-  }, [])
+  }, [resetKey])
 
   const handleGuess = async () => {
     if (guesses.some(g => g.guess === inputValue)) return;
 
     const guessValue = inputValue;
+
+    if (players.includes(guessValue) == false) return
+
+    // Remove guess from list of players
+    const updatePlayers = players.filter(player => player !== guessValue)
+    setPlayers(updatePlayers)
+
     const attemptedGuesses = [...guesses, { guess: guessValue, isCorrect: null }];
     setInputValue('');
 
@@ -113,10 +139,29 @@ export function GuessGame() {
     if (e.key === 'Enter') handleGuess();
   }
 
+  function resetState() {
+    setIsResetting(true); // trigger fade-out/animation immediately
+    
+    setTimeout(() => {
+      setPlayers([]);
+      setHints([]);
+      setMysteryPlayer("");
+      setIsLoading(true);
+      setError(null);
+      setGuesses([]);
+      setInputValue('');
+      setHasWon(false);
+      setPoints(0);
+      setIsFinished(false);
+      setResetKey(k => k + 1);
+    }, 500); // 500ms delay, adjust to taste
+}
+
   if (isLoading) {
       return (
-          <div className="quiz-error">
-              <p className="text-gray-400 text-lg">Loading guessing game...</p>
+          <div className="w-full h-full flex items-center justify-center gap-3">
+              <Spinner className="size-6"/>
+              <p className="text-[24px]">Loading quiz...</p>
           </div>
       );
   }
@@ -130,7 +175,7 @@ export function GuessGame() {
   }
 
   return (
-    <div className="w-full h-full flex flex-col items-center p-6 gap-15 mt-4 *:w-175">
+    <div className={`w-full h-full flex flex-col items-center justify-center p-6 gap-8 *:w-175 game-container ${isResetting ? 'fade-out' : 'fade-in'}`}>
 
         <div className="flex flex-col items-center gap-4">
             {/* Timer */}
@@ -141,22 +186,43 @@ export function GuessGame() {
             
             {/* Search bar */}
             <div className="max-w-140 w-full flex grow justify-center items-center gap-2">
-              <InputGroup className="border-tint-9 rounded-md">
-                <InputGroupInput
-                  ref={inputRef}
-                  placeholder="Enter a player name..."
-                  list={datalistId}
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  disabled={hasWon}
-                  className="font-mono placeholder:text-[#8a8f98] text-[#f5f6f7]"
-                />
-                <InputGroupAddon>
-                  <Search className="text-[#8a8f98]" size={16} />
-                </InputGroupAddon>
-              </InputGroup>
-              
+              <div className="relative w-full">
+                <InputGroup className="border-tint-9 rounded-md">
+                  <InputGroupInput
+                    ref={inputRef}
+                    placeholder="Enter a player name..."
+                    value={inputValue}
+                    onChange={(e) => {
+                      setInputValue(e.target.value);
+                      setShowSuggestions(true);
+                    }}
+                    onFocus={() => setShowSuggestions(true)}
+                    onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                    onKeyDown={handleKeyDown}
+                    disabled={hasWon}
+                    autoComplete="off"
+                    className="font-mono placeholder:text-[#8a8f98] text-[#f5f6f7]"
+                  />
+                  <InputGroupAddon>
+                    <Search className="text-[#8a8f98]" size={16} />
+                  </InputGroupAddon>
+                </InputGroup>
+
+                {showSuggestions && suggestions.length > 0 && (
+                  <div className="absolute top-full left-0 right-0 mt-1 bg-shade-5 border border-tint-9 rounded-md overflow-hidden z-10 max-h-60 overflow-y-auto">
+                    {suggestions.map((name) => (
+                      <div
+                        key={name}
+                        onMouseDown={() => selectSuggestion(name)}
+                        className="px-4 py-2 font-mono text-sm text-[#f5f6f7] cursor-pointer hover:bg-tint-9/20"
+                      >
+                        {name}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <Button
                 onClick={handleGuess}
                 disabled={hasWon}
@@ -164,12 +230,6 @@ export function GuessGame() {
               >
                 Guess
               </Button>
-
-              <datalist id={datalistId}>
-                {activePlayers.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
             </div>
         </div>
         
@@ -213,40 +273,58 @@ export function GuessGame() {
           
         </div>
 
-        {/* Win banner */}
-        {hasWon && (
-          <div className="border border-tint-5 bg-tint-5/25 rounded-md px-5 py-4 text-center flex flex-col items-center">
-            <p className="font-mono text-[10px] tracking-[0.25em] text-tint-9 uppercase">
-              Final
-            </p>
-            <p className="text-lg font-black text-[#f5f6f7] uppercase tracking-tight">
-                {mysteryPlayer}
-            </p>
-            <p className="font-mono text-sm text-tint-7 mt-2 bg-shade-9 border border-tint-9 px-4 py-1 rounded-md w-fit">
-              Solved in {guessCount} guess{guessCount === 1 ? '' : 'es!'}
-            </p>
+        {/* Result banner */}
+          
 
-            <div className="flex justify-center gap-4 mt-4">
-              <div className="flex items-center gap-2 *:text-[16px]">
-                <Clock size={18}/><span className="text-gray-400">{formatTime(seconds)}</span>
+         {isFinished && (
+            hasWon ? (
+              <div className="border border-tint-5 bg-tint-5/25 rounded-md px-5 py-4 text-center flex flex-col gap-1.5 items-center">
+                
+                <div>
+                  <p className="font-mono text-[10px] tracking-[0.25em] text-tint-9 uppercase">
+                    Final
+                  </p>
+
+                  <p className="text-lg font-black text-[#f5f6f7] uppercase tracking-tight">
+                      {mysteryPlayer}
+                  </p>
+                </div>
+                
+                <p className="font-mono text-sm text-tint-7 bg-shade-9 border border-tint-9 px-4 py-1 rounded-md w-fit">
+                  Solved in {guessCount} guess{guessCount === 1 ? '' : 'es!'}
+                </p>
+
+                <div className="flex justify-center gap-4 mt-1">
+                  <div className="flex items-center gap-2 *:text-[16px]">
+                    <Clock size={18}/><span className="text-gray-400">{formatTime(seconds)}</span>
+                  </div>
+                  <span className="text-[16px]">Points: <span className="text-gray-400">{points}</span></span>
+               </div>
+               
+               <button className="quiz-play-again mt-1" onClick={resetState}>Play Again</button>
               </div>
-              <span className="text-[16px]">Points: <span className="text-gray-400">{points}</span></span>
-            </div>
-          </div>
+            ) : (
+              <div className="border border-tint-5 bg-tint-5/25 rounded-md px-5 py-4 text-center flex flex-col gap-2.5 items-center">
+                <p className="text-lg font-black text-[#f5f6f7] uppercase mt-1">
+                    Better Luck Next Time!
+                </p>
+
+                <p className="font-mono text-sm text-tint-7 bg-shade-9 border border-tint-9 px-4 py-1 rounded-md w-fit">
+                  Today's mystery player was {mysteryPlayer}
+                </p>
+
+                <div className="flex justify-center gap-4">
+                  <div className="flex items-center gap-2 *:text-[16px]">
+                    <Clock size={18}/><span className="text-gray-400">{formatTime(seconds)}</span>
+                  </div>
+                  <span className="text-[16px]">Points: <span className="text-gray-400">{points}</span></span>
+                </div>
+
+                <button className="quiz-play-again mt-2" onClick={resetState}>Play Again</button>
+
+              </div>
+            )
         )}
       </div>
   )
 }
-
-
-/* 
-Hints:
-
-I am {is active}
-I am a {postion}
-I am {height} tall
-I made by debut in {year}
-I have {count} all star appearances
-I {college}
-I have played for {teams}
-*/

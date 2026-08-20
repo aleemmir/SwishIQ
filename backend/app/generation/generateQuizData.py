@@ -3,6 +3,7 @@ import random
 from pathlib import Path
 from pydantic import BaseModel
 from app.models.quizModels import Question, CorrectAnswer, DataPayload, QuizGeneratedData
+from functools import lru_cache
 
 class DraftQuestionResult(BaseModel):
     answers: list[str]
@@ -30,13 +31,19 @@ def generate_questions() -> QuizGeneratedData:
 
     questions = []
     correct_answers = []
+    seen_descriptions = set()
 
-    for i in range(15): # 15 for fifteen questions
+    while len(questions) < 10: # 10 for ten questions
         rand_index = random.randint(0, len(q_types) - 1)
-        result = q_types[rand_index](f"{i+1}")
+        result = q_types[rand_index](f"{len(questions)+1}")
 
+        description = result.answersResult.description
+        if description in seen_descriptions:
+            continue
+     
         questions.append(result.answersResult)
         correct_answers.append(result.correctAnswer)
+        seen_descriptions.add(description)
 
     return QuizGeneratedData(
         questions=questions,
@@ -45,9 +52,9 @@ def generate_questions() -> QuizGeneratedData:
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
+@lru_cache(maxsize=None)
 def load_df(filename: str) -> pd.DataFrame:
-    original_df = pd.read_csv(DATA_DIR / filename)
-    return original_df
+    return pd.read_csv(DATA_DIR / filename)
 
 # Draft Pick History
 
@@ -96,8 +103,8 @@ def get_draft_answers(q_type: str, a_type: str) -> DraftQuestionResult | None:
     if draft_length == 0:
         return None
     
-    end = 30 if draft_length >= 30 else draft_length
-    rand_pick = random.randint(1, end)
+    #end = 30 if draft_length >= 30 else draft_length
+    rand_pick = random.randint(1, 10)
 
     row = df[(df['season'] == rand_season) & (df[q_type] == rand_pick)]
     if row.empty:
@@ -108,7 +115,7 @@ def get_draft_answers(q_type: str, a_type: str) -> DraftQuestionResult | None:
 
     # Get random pick positions around that random number
     while len(answers) < 4: 
-        near_rand_pick = random.randint(max(1, rand_pick - 4), min(end, rand_pick + 4))
+        near_rand_pick = random.randint(max(1, rand_pick - 4), min(10, rand_pick + 4))
         if near_rand_pick == rand_pick:
             continue
         

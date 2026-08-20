@@ -49,11 +49,11 @@ class GuessResultDB(SQLModel, table=True):
 class GuessSessionDB(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     player_name: str
-    isActive: str
     position: str
-    height_inches: str
-    start_year: str
+    height: str
+    isActive: str
     all_star_selections: str
     colleges: str
+    start_year: str
     teams: str
     created_at: datetime = Field(default_factory=utc_now)

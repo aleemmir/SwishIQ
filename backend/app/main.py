@@ -28,11 +28,11 @@ app.add_middleware(
 
 # authentication
 @app.post("/signup", response_model=UserPublic)
-async def signup(payload: Signup, session: SessionDep):
+def signup(payload: Signup, session: SessionDep):
     return create_user(session, payload.username, payload.password)
 
 @app.post("/login", response_model=TokenResponse)
-async def login(payload: Login, session: SessionDep, response: Response):
+def login(payload: Login, session: SessionDep, response: Response):
     auth_tokens = login_user(session, payload.username, payload.password)
 
     response.set_cookie(
@@ -47,7 +47,7 @@ async def login(payload: Login, session: SessionDep, response: Response):
     return TokenResponse(access_token=auth_tokens.access_token, token_type=auth_tokens.token_type)
 
 @app.post("/refresh", response_model=TokenResponse)
-async def refresh(request: Request, response: Response, session: SessionDep):
+def refresh(request: Request, response: Response, session: SessionDep):
     refresh_token = request.cookies.get("refresh_token")
     
     if not refresh_token:
@@ -67,7 +67,7 @@ async def refresh(request: Request, response: Response, session: SessionDep):
     return TokenResponse(access_token=auth_tokens.access_token, token_type=auth_tokens.token_type) 
 
 @app.post("/logout")
-async def logout(request: Request, response: Response, session: SessionDep):
+def logout(request: Request, response: Response, session: SessionDep):
     refresh_token = request.cookies.get("refresh_token")
 
     if refresh_token:
@@ -78,13 +78,13 @@ async def logout(request: Request, response: Response, session: SessionDep):
     return {"message": "Logged out."}
 
 @app.get("/profile", response_model=UserPublic)
-async def profile(current_user: Annotated[UserPublic, Depends(get_current_user)]):
+def profile(current_user: Annotated[UserPublic, Depends(get_current_user)]):
     return current_user
 
 # Quiz Game
 
 @app.get("/api/quiz", response_model=QuizPublic)
-async def get_quiz(session: SessionDep):
+def get_quiz(session: SessionDep):
     quiz = generate_questions()
 
     session.exec(delete(QuizSessionDB))
@@ -99,7 +99,7 @@ async def get_quiz(session: SessionDep):
     return QuizPublic(questions=quiz.questions, userAnswers=user_answers)
 
 @app.post('/api/quiz/submit')
-async def get_quiz_results(data: QuizSubmission, session: SessionDep):
+def get_quiz_results(data: QuizSubmission, session: SessionDep):
     rows = session.exec(select(QuizSessionDB)).all()
     if not rows:
         raise HTTPException(status_code=404, detail='Quiz Session not found or expired.')
@@ -129,22 +129,21 @@ async def get_quiz_results(data: QuizSubmission, session: SessionDep):
                 isCorrect=isCorrect,
             )
         )
+
+    MAX_POINTS = 100
+    ACCURACY_WEIGHT = 0.7
+    TIME_WEIGHT = 0.3
+    TIME_LIMIT = 150  # seconds — beyond this, no time bonus
+    TIME_BUFFER = 15
     
     total_q = len(rows)
-    weight = 50
     accuracy_ratio = score / total_q
 
-    percentage = round((score / total_q) * 100)
+    effective_seconds = max(seconds, TIME_BUFFER) 
+    time_ratio = max(0, min(1, (TIME_LIMIT - effective_seconds) / (TIME_LIMIT - TIME_BUFFER)))
 
-    # Base points awarded for accuracy
-    base_points = weight * accuracy_ratio
-
-    # Adjust for time
-    if seconds < 150:
-        time_bonus = weight + ((150 - seconds) / 150)
-        points = round(base_points * time_bonus)
-    else:
-        points = round(base_points)
+    points = round(MAX_POINTS * (ACCURACY_WEIGHT * accuracy_ratio + TIME_WEIGHT * time_ratio))
+    percentage = round(accuracy_ratio * 100)
 
     # Commit data to the database
     result_row = QuizResultDB(user_id=None, score=score, total_questions=total_q, percentage=percentage, seconds=seconds, points=points)
@@ -168,12 +167,12 @@ def get_guess_game(session: SessionDep):
 
     session.add(GuessSessionDB(
         player_name=mystery_player, 
-        isActive=hints[0],
-        position=hints[1],
-        height_inches=hints[2],
-        start_year=hints[3],
-        all_star_selections=hints[4],
-        colleges=hints[5],
+        position=hints[0],
+        height=hints[1],
+        isActive=hints[2],
+        all_star_selections=hints[3],
+        colleges=hints[4],
+        start_year=hints[5],
         teams=hints[6],
         ))
     session.commit()
@@ -181,7 +180,7 @@ def get_guess_game(session: SessionDep):
     return GuessGameInitial(hint=hints[0], players=players)
 
 @app.post('/api/guess/submit')
-async def get_guess_game_results(data: GuessSubmission, session: SessionDep):
+def get_guess_game_results(data: GuessSubmission, session: SessionDep):
     row = session.exec(select(GuessSessionDB)).first()
     if not row:
         raise HTTPException(status_code=404, detail='Guess Game Session not found or expired.')
@@ -189,12 +188,12 @@ async def get_guess_game_results(data: GuessSubmission, session: SessionDep):
     player = row.player_name
 
     hints = [
-        row.isActive,
         row.position,
-        row.height_inches,
-        row.start_year,
+        row.height,
+        row.isActive,
         row.all_star_selections,
         row.colleges,
+        row.start_year,
         row.teams,
     ]
     
@@ -211,19 +210,23 @@ async def get_guess_game_results(data: GuessSubmission, session: SessionDep):
 
     mysteryPlayer = player if gameOver else None
 
-    weight = 50
-    accuracy_ratio = (9 - guessCount) / len(hints)
-    # Base points awarded for accuracy
-    base_points = weight * accuracy_ratio
+    MAX_POINTS = 100
+    ACCURACY_WEIGHT = 0.7
+    TIME_WEIGHT = 0.3
+    TIME_LIMIT = 300  # seconds — beyond this, no time bonus
+    TIME_BUFFER = 5
 
-    # Adjust for time
-    if seconds < 300 and gameOver == True:
-        time_bonus = weight + ((300 - seconds) / 300)
-        points = round(base_points * time_bonus)
-    elif seconds > 300 and gameOver == True:
-        points = round(base_points)
+    if isCorrect:
+        accuracy_ratio = (len(hints) - guessCount + 1) / len(hints)
+
+        effective_seconds = max(seconds, TIME_BUFFER) 
+        time_ratio = max(0, min(1, (TIME_LIMIT - effective_seconds) / (TIME_LIMIT - TIME_BUFFER)))
+
+        points = round(MAX_POINTS * (ACCURACY_WEIGHT * accuracy_ratio + TIME_WEIGHT * time_ratio))
+    elif gameOver:
+        points = 0  # game ended in a loss
     else:
-        points = None
+        points = None  # game still in progress
 
     # Commit data to the database
     if gameOver:

@@ -143,14 +143,22 @@
   @apply text-3xl font-black tracking-tight text-[#f5f6f7] uppercase
 }
 
+.game-container {
+  @apply transition-opacity duration-300 ease-in-out;
+}
+
+.fade-out {
+  @apply opacity-0;
+}
+
+.fade-in {
+  @apply opacity-100;
+}
+
 .btn {
   @apply text-black font-mono font-bold tracking-widest py-1 px-8 uppercase bg-linear-to-r from-tint-5 to-tint-7 border-3 border-tint-9
   hover:bg-linear-to-r hover:from-tint-1 hover:to-tint-5/80 hover:scale-110 
   transition
-}
-
-.quiz-error {
-  @apply w-full h-full flex items-center justify-center
 }
 
 .right {
@@ -159,6 +167,14 @@
 
 .wrong {
   @apply text-red-300 bg-red-500/10 border border-red-100/30
+}
+
+.quiz-play-again {
+  @apply bg-base text-white tracking-wider border-2 border-tint-9 px-2.5 py-1.5 rounded-md hover:bg-shade-5 hover:scale-110
+}
+
+.guess-play-again {
+  @apply bg-shade-1 text-white tracking-wider border-2 border-tint-5 px-2.5 py-1.5 rounded-md hover:bg-shade-7 hover:scale-110
 }
 
 /* Leaderboard */

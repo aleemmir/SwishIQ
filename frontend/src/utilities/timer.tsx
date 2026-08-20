@@ -1,20 +1,25 @@
 import { useState, useEffect, useRef } from "react";
 
-export function Timer(isFinished: boolean) {
+export function Timer(isFinished: boolean, resetKey?: number | string) {
     const [seconds, setSeconds] = useState(0);
-    const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-     useEffect(() => {
-        if (isFinished) return;
+    // Reset whenever resetKey changes
+    useEffect(() => {
+        setSeconds(0);
+    }, [resetKey]);
 
-        timeoutRef.current = setTimeout(() => {
+    useEffect(() => {
+    if (isFinished) return;
+
+        intervalRef.current = setInterval(() => {
             setSeconds((s) => s + 1);
         }, 1000);
 
         return () => {
-            if (timeoutRef.current) clearTimeout(timeoutRef.current);
+            if (intervalRef.current) clearInterval(intervalRef.current);
         };
-    }, [seconds, isFinished]);
+    }, [isFinished]);
 
     return seconds;
 }

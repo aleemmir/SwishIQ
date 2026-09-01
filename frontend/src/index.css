@@ -225,11 +225,15 @@
 }
 
 .auth-input {
-  @apply border border-tint-9 bg-shade-7 text-[1rem] py-5 px-3
+  @apply border border-tint-9 bg-shade-7 text-[1rem] py-5 px-3 text-white
 }
 
 .auth-btn {
   @apply bg-tint-1 text-white tracking-wider hover:bg-tint-7 hover:text-black border-2 border-tint-5
+}
+
+.show-password {
+  @apply size-6 hover:scale-110 hover:text-white
 }
 
 /*

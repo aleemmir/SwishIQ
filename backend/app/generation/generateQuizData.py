@@ -26,6 +26,12 @@ class StatQuestionResult(BaseModel):
     correct_answer: str
     stat_label: str
 
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+@lru_cache(maxsize=None)
+def load_df(filename: str) -> pd.DataFrame:
+    return pd.read_csv(DATA_DIR / filename)
+
 def generate_questions() -> QuizGeneratedData:
     q_types = [get_draft_question, get_award_question, get_stats_question]
 
@@ -49,12 +55,6 @@ def generate_questions() -> QuizGeneratedData:
         questions=questions,
         correct_answers=correct_answers
     )
-
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-
-@lru_cache(maxsize=None)
-def load_df(filename: str) -> pd.DataFrame:
-    return pd.read_csv(DATA_DIR / filename)
 
 # Draft Pick History
 
@@ -246,7 +246,7 @@ def get_stats_question(id: str) -> DataPayload:
 def get_stats_answers() -> StatQuestionResult | None:
     df = load_df("Player Per Game.csv")
 
-    stat_columns = ['pts_per_game', 'ast_per_game', 'trb_per_game', 'stl_per_game', 'blk_per_game', 'tov_per_game']
+    stat_columns = ['pts_per_game', 'ast_per_game', 'trb_per_game', 'stl_per_game', 'blk_per_game']
 
     rand_season = random.randint(1978, 2025)  # 1978 steals/blocks/turnovers were track
     rand_stat = random.choice(stat_columns)
@@ -257,7 +257,6 @@ def get_stats_answers() -> StatQuestionResult | None:
         "trb_per_game": "rebounds",
         "stl_per_game": "steals",
         "blk_per_game": "blocks",
-        "tov_per_game": "turnovers",
     }
 
     stat_label = STAT_LABELS[rand_stat]

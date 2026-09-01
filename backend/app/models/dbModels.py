@@ -1,6 +1,5 @@
 from datetime import datetime, timezone
 from sqlmodel import SQLModel, Field
-from sqlalchemy import Column, JSON
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
@@ -31,6 +30,7 @@ class QuizResultDB(SQLModel, table=True):
 
 class QuizSessionDB(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
+    session_id: str = Field(index=True) 
     question_id: str
     description: str
     correct_answer: str

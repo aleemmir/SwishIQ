@@ -5,11 +5,12 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "../components/ui/input-group"
+} from "../components/ui/input-group.tsx"
 import { Button } from "../components/ui/button.tsx"
 import { Timer, formatTime } from "../utilities/timer.tsx"
 import { Check, X, Clock } from "lucide-react";
 import { Spinner } from "../components/ui/spinner.tsx"
+import { RotateCcw } from "lucide-react";
 
 
 type GuessGameInitial = {
@@ -22,7 +23,7 @@ type UserGuess = {
   isCorrect: boolean | null;
 }
 
-const PERIODS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7']
+const PERIODS = ['#1', '#2', '#3', '#4', '#5', '#6', '#7']
 
 type GuessResponse = {
     isCorrect: boolean;
@@ -230,13 +231,15 @@ export function GuessGame() {
               >
                 Guess
               </Button>
+
+              <RotateCcw className="bg-shade-5 px-1 size-9 rounded-sm border border-base hover:bg-shade-9 hover:border-shade-1" onClick={resetState}/>
             </div>
         </div>
         
 
         {/* Box score */}
         <div className="border border-tint-9 rounded-md overflow-hidden">
-          <div className="grid grid-cols-[64px_1fr_1fr] px-4 py-2.5 border-b border-[#262b31] bg-shade-5 *:font-mono *:tracking-widest *:uppercase *:text-[13px]">
+          <div className="grid grid-cols-[64px_1.5fr_1fr] px-4 py-2.5 border-b border-[#262b31] bg-shade-5 *:font-mono *:tracking-widest *:uppercase *:text-[13px]">
             <span>Per</span>
             <span>Hint</span>
             <span>Guess</span>
@@ -248,7 +251,7 @@ export function GuessGame() {
             return (
               <div
                 key={i}
-                className={`grid grid-cols-[64px_1fr_1fr] px-4 py-3 *:text-[16px] 
+                className={`grid grid-cols-[64px_1.5fr_1fr] px-4 py-3 *:text-[16px] 
                   ${(g === undefined ? 'bg-shade-9' : g.isCorrect ? 'bg-green-800/50 border border-green-300/30 ': 'bg-red-950/80 border border-red-300/30')} last:border-b-0 items-center`}
               >
                 <span className="font-mono text-xs font-bold text-tint-9">
@@ -301,7 +304,7 @@ export function GuessGame() {
                   <span className="text-[16px]">Points: <span className="text-gray-400">{points}</span></span>
                </div>
                
-               <button className="quiz-play-again mt-1" onClick={resetState}>Play Again</button>
+               <button className="guess-play-again mt-1" onClick={resetState}>Play Again</button>
               </div>
             ) : (
               <div className="border border-tint-5 bg-tint-5/25 rounded-md px-5 py-4 text-center flex flex-col gap-2.5 items-center">
@@ -320,7 +323,7 @@ export function GuessGame() {
                   <span className="text-[16px]">Points: <span className="text-gray-400">{points}</span></span>
                 </div>
 
-                <button className="quiz-play-again mt-2" onClick={resetState}>Play Again</button>
+                <button className="guess-play-again mt-2" onClick={resetState}>Play Again</button>
 
               </div>
             )

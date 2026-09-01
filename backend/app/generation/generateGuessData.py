@@ -37,7 +37,7 @@ def get_mystery_player() -> GuessGamePayload:
 
     all_star_selections = str(len(all_star_df[all_star_df['player_id'] == rand_player_id]))
 
-    if all_star_selections == 1:
+    if all_star_selections == '1':
         all_star_selections_str = f'I have {all_star_selections} all-star appearance'
     else:
         all_star_selections_str = f'I have {all_star_selections} all-star appearances'
@@ -51,7 +51,7 @@ def get_mystery_player() -> GuessGamePayload:
     current_year = career_info_df['to'].max()
     isActive_str = str("I am active" if end_year == current_year else "I am not active")
 
-    injured_players = {'lillada01', 'halibty01', 'irvinky01'}  # player_ids
+    injured_players = {'lillada01', 'halibty01', 'irvinky01', 'sabondo01'}  # player_ids
 
     if rand_player_id in injured_players:
         isActive_str = "I am active"
@@ -71,7 +71,7 @@ def get_mystery_player() -> GuessGamePayload:
     if pd.isna(colleges):
         colleges_str = f'I did not go to college'
     else:
-        colleges_str = f'I went to {colleges}'
+        colleges_str = f'I went to {colleges} for college'
 
     teams_list = player_pg_df.loc[player_pg_df['player_id'] == rand_player_id, 'team'].unique().tolist()
 

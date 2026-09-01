@@ -3,12 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from typing import Annotated
 from contextlib import asynccontextmanager
 from app.db import create_db_and_tables, SessionDep
-from app.auth import UserPublic, Tokens, TokenResponse, Signup, Login, create_user, login_user, get_current_user, refresh_user, logout_user
+from app.auth import registerUser, NewUser, SignUp, Login, login_user, AuthTokens, refreshUser, logoutUser
 from app.models.quizModels import QuizPublic, QuizSubmission, QuestionResult, QuizResult, UserAnswer
 from app.models.guessGameModels import GuessGameInitial, GuessSubmission, GuessRespone
 from app.models.dbModels import QuizResultDB, QuizSessionDB, GuessResultDB, GuessSessionDB
 from sqlmodel import select, delete
-
+import uuid
 from app.generation.generateQuizData import generate_questions
 from app.generation.generateGuessData import get_player_list, get_mystery_player, GuessGamePayload
 
@@ -27,80 +27,90 @@ app.add_middleware(
 )
 
 # authentication
-@app.post("/signup", response_model=UserPublic)
-def signup(payload: Signup, session: SessionDep):
-    return create_user(session, payload.username, payload.password)
 
-@app.post("/login", response_model=TokenResponse)
-def login(payload: Login, session: SessionDep, response: Response):
+# Test accounts
+# username: Optimus, password: Prime$*
+
+@app.post("/api/signup", response_model=NewUser)
+async def signup(payload: SignUp, session: SessionDep):
+    return registerUser(session, payload.username, payload.password)
+
+@app.post("/api/login", response_model=AuthTokens)
+async def login(payload: Login, session: SessionDep, response: Response):
     auth_tokens = login_user(session, payload.username, payload.password)
+
+    access_token = auth_tokens.access_token 
+    refresh_token = auth_tokens.refresh_token 
+    token_type = auth_tokens.token_type
 
     response.set_cookie(
         key="refresh_token",
-        value=auth_tokens.refresh_token,
+        value=refresh_token,
         httponly=True,
-        secure=False,
-        samesite="strict",
-        max_age=30*24*60*60
+        max_age=60*60*24*30,
+        secure=True,
+        samesite="strict"
     )
 
-    return TokenResponse(access_token=auth_tokens.access_token, token_type=auth_tokens.token_type)
+    return AuthTokens(access_token=access_token, refresh_token=refresh_token, token_type=token_type)
 
-@app.post("/refresh", response_model=TokenResponse)
-def refresh(request: Request, response: Response, session: SessionDep):
+@app.post("/api/refresh", response_model=AuthTokens)
+async def refresh(request: Request, session: SessionDep, response: Response):
     refresh_token = request.cookies.get("refresh_token")
-    
+
     if not refresh_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing refresh token.")
 
-    auth_tokens = refresh_user(session, refresh_token)
+    auth_tokens = refreshUser(session, refresh_token)
+    
+    access_token = auth_tokens.access_token 
+    refresh_token = auth_tokens.refresh_token 
+    token_type = auth_tokens.token_type
 
     response.set_cookie(
         key="refresh_token",
-        value=auth_tokens.refresh_token,
+        value=refresh_token,
         httponly=True,
-        secure=False, 
-        samesite="strict",
-        max_age=30*24*60*60
+        max_age=60*60*24*30,
+        secure=True,
+        samesite="strict"
     )
 
-    return TokenResponse(access_token=auth_tokens.access_token, token_type=auth_tokens.token_type) 
+    return AuthTokens(access_token=access_token, refresh_token=refresh_token, token_type=token_type) 
 
-@app.post("/logout")
-def logout(request: Request, response: Response, session: SessionDep):
+@app.post("/api/logout")
+async def logout(session: SessionDep, request: Request, response: Response):
     refresh_token = request.cookies.get("refresh_token")
 
     if refresh_token:
-        logout_user(session, refresh_token)
+        logoutUser(session, refresh_token)
 
     response.delete_cookie("refresh_token")
 
-    return {"message": "Logged out."}
-
-@app.get("/profile", response_model=UserPublic)
-def profile(current_user: Annotated[UserPublic, Depends(get_current_user)]):
-    return current_user
+    return {"Logged out."}
 
 # Quiz Game
 
 @app.get("/api/quiz", response_model=QuizPublic)
 def get_quiz(session: SessionDep):
     quiz = generate_questions()
-
-    session.exec(delete(QuizSessionDB))
-    session.commit()
+    session_id = str(uuid.uuid4())
 
     for ca, q in zip(quiz.correct_answers, quiz.questions):
-        session.add(QuizSessionDB(question_id=ca.id, description=q.description, correct_answer=ca.correctAnswer))
+        session.add(QuizSessionDB(session_id=session_id, question_id=ca.id, description=q.description, correct_answer=ca.correctAnswer))
     session.commit()
+
+    # Delete other quizzes here
 
     user_answers = [UserAnswer(id=q.id) for q in quiz.questions]
 
-    return QuizPublic(questions=quiz.questions, userAnswers=user_answers)
+    return QuizPublic(questions=quiz.questions, userAnswers=user_answers, sessionId=session_id)
 
 @app.post('/api/quiz/submit')
 def get_quiz_results(data: QuizSubmission, session: SessionDep):
-    rows = session.exec(select(QuizSessionDB)).all()
+    rows = session.exec(
+        select(QuizSessionDB).where(QuizSessionDB.session_id == data.sessionId)
+    ).all()
     if not rows:
         raise HTTPException(status_code=404, detail='Quiz Session not found or expired.')
 
@@ -148,6 +158,9 @@ def get_quiz_results(data: QuizSubmission, session: SessionDep):
     # Commit data to the database
     result_row = QuizResultDB(user_id=None, score=score, total_questions=total_q, percentage=percentage, seconds=seconds, points=points)
     session.add(result_row)
+    session.commit()
+
+    session.exec(delete(QuizSessionDB))
     session.commit()
 
     return QuizResult(score=score, points=points, questions=questionResults)

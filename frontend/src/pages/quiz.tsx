@@ -6,6 +6,7 @@ import { Card } from "../components/ui/card.tsx";
 import { Timer, formatTime } from "../utilities/timer.tsx";
 import { Check, X, Clock } from "lucide-react";
 import { Spinner } from "../components/ui/spinner.tsx";
+import { RotateCcw } from "lucide-react";
 
 type Question = {
     id: string;
@@ -24,11 +25,12 @@ type UserAnswer = {
 type QuizPublic = {
     questions: Question[]
     userAnswers: UserAnswer[]
+    sessionId: string
 }
-
 
 export function Quiz() {
     const [resetKey, setResetKey] = useState(0);
+    const [sessionId, setSessionId] = useState<string>("");
 
     const [questions, setQuestions] = useState<Question[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -62,6 +64,7 @@ export function Quiz() {
             console.log('data recieved', data);
             setQuestions(questionInfo)
             setUserAnswers(data.userAnswers)
+            setSessionId(data.sessionId) 
         })
         .catch((err) => {
             if (err.name !== "AbortError") setError(err.message);
@@ -84,6 +87,7 @@ export function Quiz() {
             setIsFinished(false);
             setScore(0);
             setPoints(0);
+            setSessionId("")
             setResetKey(k => k + 1)
         }, 500)
     }
@@ -119,7 +123,7 @@ export function Quiz() {
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ answers: userAnswers, seconds })
+                body: JSON.stringify({ answers: userAnswers, seconds, sessionId })
             })
             const serverResult = await response.json();
             setQuestions(serverResult.questions);
@@ -219,6 +223,7 @@ export function Quiz() {
                 <div className="flex items-center gap-4">
                     <Clock />
                     <span className="text-gray-400">{formatTime(seconds)}</span>
+                    <RotateCcw className="bg-shade-5 px-1 size-8 rounded-sm border border-base hover:bg-shade-9 hover:border-shade-1" onClick={resetState}/>
                 </div>
                 
                 

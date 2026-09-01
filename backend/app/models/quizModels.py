@@ -14,6 +14,7 @@ class UserAnswer(BaseModel):
 class QuizPublic(BaseModel):
    questions: list[Question]
    userAnswers: list[UserAnswer]
+   sessionId: str 
 
 class CorrectAnswer(BaseModel):
    id: str
@@ -22,6 +23,7 @@ class CorrectAnswer(BaseModel):
 class QuizSubmission(BaseModel):
    answers: list[UserAnswer]
    seconds: int
+   sessionId: str 
 
 class QuestionResult(BaseModel):
    id: str

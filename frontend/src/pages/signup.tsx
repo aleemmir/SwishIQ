@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
+import { useAuth } from "../contexts/authContext"
 import { Button } from "../components/ui/button"
 import {
   Card,
@@ -18,24 +19,27 @@ type Signup = {
     password: string
 }
 
-type NewUser = {
-    id: number
-    username: string
-}
-
 type AuthTokens = {
     access_token: string
     refresh_token: string
     token_type: string
 }
 
-export function Signup() {
+type profileResponse = {
+    id: number
+    username: string
+};
+
+export function SignupPage() {
     const navigate = useNavigate();
+    const { login } = useAuth();
+
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [error, setError] = useState('');
 
     const toggleShowPassword = () => {
         setShowPassword((prev) => !prev)
@@ -57,42 +61,74 @@ export function Signup() {
         setConfirmPassword(event.target.value)
     };
 
-    async function handleSubmit() {
+    async function handleSubmit(e: React.SubmitEvent) {
+        e.preventDefault();
+        setError('');
+
         if (password !== confirmPassword) {
+            setError("Passwords do not match")
             return;
         }
 
         try {
             const response = await fetch('http://localhost:8000/api/signup', {
                 method: 'POST',
+                credentials: 'include',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ username: username, password: password })
             });
-            const result: NewUser = await response.json();
-            console.log(result)
-            loginUser();
+
+            if (!response.ok) {
+                const err = await response.json().catch(() => null);
+                setError(err?.detail ?? 'Failed to create account');
+                return;
+            }
+
+            await loginUser();
         } catch (error) {
             console.error('Failed to register:', error);
+            setError('Something went wrong. Please try again.');
         }
     }
 
     // If sign in is successful I will login the user
     async function loginUser() {
-        if (username.trim() === "" || password.trim() === "")
-            return
-
         try {
             const response = await fetch('http://localhost:8000/api/login', {
                 method: 'POST',
+                credentials: 'include',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ username: username, password: password })
             });
+
+            if (!response.ok) {
+                setError('Account created. log in please.');
+                navigate("/login", { replace: true });
+                return;
+            }
+
             const result: AuthTokens = await response.json();
             console.log(result)
+
+            const userProfile = await fetch('http://localhost:8000/api/profile', {
+                headers: {
+                    Authorization: `Bearer ${result.access_token}`
+                },
+            });
+
+            if (!userProfile.ok) {
+                setError('Could not validate credentials.');
+                return;
+            }
+
+            const profileResult: profileResponse = await userProfile.json();
+
+            login(result.access_token, profileResult);
+            
             navigate("/", { replace: true });
         } catch (error) {
             console.error('Failed to register:', error);
@@ -101,7 +137,7 @@ export function Signup() {
 
     return (
         <Card className="w-105 mt-20 auth-card">
-            <form className="flex flex-col gap-4">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <CardHeader className="flex flex-col items-center justify-center auth-mt *:text-center">
                     <div className="text-[1.6rem] tracking-wide font-extrabold">Create Your Account</div>
                     <CardDescription className="tracking-tighter text-[13px]">
@@ -141,8 +177,9 @@ export function Signup() {
                         </div>
                     </div>
                 </CardContent>
+                {error && <p className="text-red-600 font-bold ml-6">{error}</p>}
                 <CardFooter className="flex-col gap-2 bg-shade-9 auth-mt">
-                    <Button type="submit" onClick={handleSubmit} className="w-full auth-btn">
+                    <Button type="submit" className="w-full auth-btn">
                     Sign Up
                     </Button>
                 </CardFooter>

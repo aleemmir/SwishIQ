@@ -1,5 +1,6 @@
-import { useState } from "react"
+import React, { useState } from "react"
 import { useNavigate } from "react-router-dom"
+import { useAuth } from "../contexts/authContext"
 import { Button } from "../components/ui/button"
 import {
   Card,
@@ -22,12 +23,19 @@ type AuthTokens = {
     token_type: string
 }
 
-export function Login() {
+type profileResponse = {
+    id: number
+    username: string
+};
+
+export function LoginPage() {
     const navigate = useNavigate();
+    const { login } = useAuth();
 
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+    const [error, setError] = useState('');
 
     const toggleShowPassword = () => {
         setShowPassword((prev) => !prev)
@@ -41,29 +49,56 @@ export function Login() {
         setPassword(event.target.value)
     };
 
-    async function handleSubmit() {
+    async function handleSubmit(e: React.SubmitEvent) {
+        e.preventDefault();
+        setError('');
+
         if (username.trim() === "" || password.trim() === "")
             return
 
         try {
             const response = await fetch('http://localhost:8000/api/login', {
                 method: 'POST',
+                credentials: 'include',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ username: username, password: password })
             });
+
+            if (!response.ok) {
+                setError('Incorrect username or password');
+                return;
+            }
+
             const result: AuthTokens = await response.json();
-            console.log(result)
+            console.log(result);
+
+            const userProfile = await fetch('http://localhost:8000/api/profile', {
+                headers: {
+                    Authorization: `Bearer ${result.access_token}`
+                },
+            });
+
+            if (!userProfile.ok) {
+                setError('Could not validate credentials.');
+                return;
+            }
+
+            const profileResult: profileResponse = await userProfile.json();
+
+            login(result.access_token, profileResult);
+
             navigate("/", { replace: true });
         } catch (error) {
             console.error('Failed to register:', error);
+            setError('Something went wrong. Please try again.');
         }
     }
 
     return (
-        <Card className="w-105 mt-20 auth-card">
-            <form className="flex flex-col gap-4">
+        <Card className="w-105 mt-20 auth-card flex flex-col gap-4">
+            <form onSubmit={handleSubmit}>
                 <CardHeader className="auth-mt">
                     <CardTitle className="text-white text-[16px]">Login to your account</CardTitle>
                     <CardDescription>
@@ -100,8 +135,9 @@ export function Login() {
                         </div>
                     </div>        
                 </CardContent>
+                {error && <p className="text-red-500 text-red-600 font-bold ml-6 mt-4">{error}</p>}
                 <CardFooter className="flex-col gap-2 bg-shade-9 auth-mt">
-                    <Button type="submit" className="w-full auth-btn" onClick={handleSubmit}>
+                    <Button type="submit" className="w-full auth-btn">
                     Login
                     </Button>
                 </CardFooter>

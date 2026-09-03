@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from typing import Annotated
 from contextlib import asynccontextmanager
 from app.db import create_db_and_tables, SessionDep
-from app.auth import registerUser, NewUser, SignUp, Login, login_user, AuthTokens, refreshUser, logoutUser
+from app.auth import registerUser, UserPublic, SignUp, Login, login_user, AuthTokens, refreshUser, logoutUser, User, get_current_user
 from app.models.quizModels import QuizPublic, QuizSubmission, QuestionResult, QuizResult, UserAnswer
 from app.models.guessGameModels import GuessGameInitial, GuessSubmission, GuessRespone
 from app.models.dbModels import QuizResultDB, QuizSessionDB, GuessResultDB, GuessSessionDB
@@ -19,9 +19,14 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="NBA Games API", lifespan=lifespan)
 
+origins = [
+    "http://localhost:5173",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # your Vite/React dev origin
+    allow_origins=origins,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -31,7 +36,7 @@ app.add_middleware(
 # Test accounts
 # username: Optimus, password: Prime$*
 
-@app.post("/api/signup", response_model=NewUser)
+@app.post("/api/signup", response_model=UserPublic)
 async def signup(payload: SignUp, session: SessionDep):
     return registerUser(session, payload.username, payload.password)
 
@@ -88,6 +93,10 @@ async def logout(session: SessionDep, request: Request, response: Response):
     response.delete_cookie("refresh_token")
 
     return {"Logged out."}
+
+@app.get("/api/profile", response_model=UserPublic)
+async def profile(current_user: Annotated[UserPublic, Depends(get_current_user)]):
+    return current_user
 
 # Quiz Game
 

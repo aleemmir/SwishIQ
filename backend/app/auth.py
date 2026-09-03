@@ -16,6 +16,7 @@ from app.models.dbModels import User, RefreshToken
 load_dotenv()
 
 SECRET_KEY = os.getenv("SECRET_KEY")
+print("SECRET_KEY loaded, length:", len(SECRET_KEY) if SECRET_KEY else "MISSING")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = 15
 REFRESH_TOKEN_EXPIRE_DAYS = 30
@@ -31,21 +32,14 @@ class Login(BaseModel):
     username: str
     password: str
 
-class NewUser(BaseModel):
+class UserPublic(BaseModel):
     id: int
     username: str
-
-class Token(BaseModel):
-    access_token: str
-    token_type: str
 
 class AuthTokens(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str
-
-class TokenData(BaseModel):
-    username: str | None = None
 
 def verify_password(plain_password, hashed_password) -> bool:
     return password_hash.verify(plain_password, hashed_password)
@@ -88,7 +82,7 @@ def login_user(session: SessionDep, username: str, password: str) -> AuthTokens:
         )
 
     access_token = create_jwt_token(
-        data={"sub": user.id, "token_type": "access"},
+        data={"sub": str(user.id), "token_type": "access"},
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     )
 
@@ -98,7 +92,7 @@ def login_user(session: SessionDep, username: str, password: str) -> AuthTokens:
     refresh_expire_at = datetime.now(timezone.utc) + refresh_expires_delta
 
     refresh_token = create_jwt_token(
-        data={"sub": user.id, "token_type": "refresh", "jti": jti},
+        data={"sub": str(user.id), "token_type": "refresh", "jti": jti},
         expires_delta=refresh_expires_delta
     )
 
@@ -111,7 +105,7 @@ def login_user(session: SessionDep, username: str, password: str) -> AuthTokens:
 
     return AuthTokens(access_token=access_token, refresh_token=refresh_token, token_type="bearer")
 
-def registerUser(session: SessionDep, username: str, password: str) -> NewUser:
+def registerUser(session: SessionDep, username: str, password: str) -> UserPublic:
     existingUser = session.exec(select(User).where(User.username == username)).first()
 
     if existingUser is not None:
@@ -131,7 +125,7 @@ def registerUser(session: SessionDep, username: str, password: str) -> NewUser:
     session.commit()
     session.refresh(user)
 
-    return NewUser(id=user.id, username=user.username)
+    return UserPublic(id=user.id, username=user.username)
 
 def get_refresh_token_by_jti(session: SessionDep, jti: str) -> RefreshToken | None:
     statement = select(RefreshToken).where(RefreshToken.jti == jti)
@@ -146,7 +140,7 @@ def logoutUser(session: SessionDep, refresh_token: str):
     try:
         payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
 
-        token_type = payload.get("type")
+        token_type = payload.get("token_type")
         if token_type != "refresh":
             return
 
@@ -187,6 +181,8 @@ def refreshUser(session: SessionDep, refresh_token: str) -> AuthTokens:
             detail="Malformed token payload",
         )
 
+    user_id = int(user_id)
+
     refresh_token_data = get_refresh_token_by_jti(session, jti)
     if refresh_token_data is None:
         raise HTTPException(
@@ -195,7 +191,7 @@ def refreshUser(session: SessionDep, refresh_token: str) -> AuthTokens:
         )
 
     if refresh_token_data.revoked_at is not None:
-        revoke_refresh_token(session, refresh_token_data.user_id)
+        revoke_refresh_token(session, refresh_token_data)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Refresh token has already been used",
@@ -242,30 +238,30 @@ def refreshUser(session: SessionDep, refresh_token: str) -> AuthTokens:
 
 # Needed incase for Profile endpoint
 
-async def get_current_user(session: SessionDep, token: Annotated[str, Depends(oauth2_scheme)]):
+async def get_current_user(session: SessionDep, token: Annotated[str, Depends(oauth2_scheme)]) -> UserPublic:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
+    print("Token received:", repr(token))
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username = payload.get("sub")
-        if username is None:
+        print("Decoded payload:", payload)
+        if payload.get("token_type") != "access":
             raise credentials_exception
-        token_data = TokenData(username=username)
-    except InvalidTokenError:
+        user_id = payload.get("sub")
+        if user_id is None:
+            print("No 'sub' in payload")
+            raise credentials_exception
+    except InvalidTokenError as e:
+        print("Decode failed:", type(e).__name__, "-", str(e))
         raise credentials_exception
-    user = get_user_by_username(session, username=token_data.username)
+    user = get_user_by_id(session, user_id=user_id)
+    print("User found:", user)
     if user is None:
         raise credentials_exception
-    return user
+    return UserPublic(id=user.id, username=user.username)
 
 
-async def get_current_active_user(
-    current_user: Annotated[User, Depends(get_current_user)],
-):
-    if current_user.disabled:
-        raise HTTPException(status_code=400, detail="Inactive user")
-    return current_user
      

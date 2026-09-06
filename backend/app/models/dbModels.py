@@ -20,7 +20,7 @@ class RefreshToken(SQLModel, table=True):
 
 class QuizResultDB(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
-    user_id: int | None = Field(foreign_key="user.id")
+    username: str | None = None
     score: int
     total_questions: int
     percentage: float
@@ -38,7 +38,7 @@ class QuizSessionDB(SQLModel, table=True):
 
 class GuessResultDB(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
-    user_id: int | None = Field(foreign_key="user.id")
+    username: str | None = None
     guess_count: int
     is_correct: bool
     mystery_player_name: str

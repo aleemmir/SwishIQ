@@ -135,7 +135,7 @@ export function LoginPage() {
                         </div>
                     </div>        
                 </CardContent>
-                {error && <p className="text-red-500 text-red-600 font-bold ml-6 mt-4">{error}</p>}
+                {error && <p className="text-red-600 font-bold ml-6 mt-4">{error}</p>}
                 <CardFooter className="flex-col gap-2 bg-shade-9 auth-mt">
                     <Button type="submit" className="w-full auth-btn">
                     Login

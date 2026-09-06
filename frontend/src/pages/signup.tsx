@@ -14,11 +14,6 @@ import { Input } from "../components/ui/input"
 import { Label } from "../components/ui/label"
 import { Eye } from "lucide-react"
 
-type Signup = {
-    username: string;
-    password: string
-}
-
 type AuthTokens = {
     access_token: string
     refresh_token: string

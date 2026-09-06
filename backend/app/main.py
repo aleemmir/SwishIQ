@@ -3,10 +3,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from typing import Annotated
 from contextlib import asynccontextmanager
 from app.db import create_db_and_tables, SessionDep
-from app.auth import registerUser, UserPublic, SignUp, Login, login_user, AuthTokens, refreshUser, logoutUser, User, get_current_user
+from app.auth import registerUser, UserPublic, SignUp, Login, login_user, AuthTokens, refreshUser, logoutUser, User, get_current_user, get_current_user_optional
 from app.models.quizModels import QuizPublic, QuizSubmission, QuestionResult, QuizResult, UserAnswer
 from app.models.guessGameModels import GuessGameInitial, GuessSubmission, GuessRespone
-from app.models.dbModels import QuizResultDB, QuizSessionDB, GuessResultDB, GuessSessionDB
+from app.models.dbModels import QuizResultDB, QuizSessionDB, GuessResultDB, GuessSessionDB, User
 from sqlmodel import select, delete
 import uuid
 from app.generation.generateQuizData import generate_questions
@@ -116,7 +116,7 @@ def get_quiz(session: SessionDep):
     return QuizPublic(questions=quiz.questions, userAnswers=user_answers, sessionId=session_id)
 
 @app.post('/api/quiz/submit')
-def get_quiz_results(data: QuizSubmission, session: SessionDep):
+def get_quiz_results(data: QuizSubmission, session: SessionDep, current_user: Annotated[UserPublic | None, Depends(get_current_user_optional)]):
     rows = session.exec(
         select(QuizSessionDB).where(QuizSessionDB.session_id == data.sessionId)
     ).all()
@@ -164,8 +164,11 @@ def get_quiz_results(data: QuizSubmission, session: SessionDep):
     points = round(MAX_POINTS * (ACCURACY_WEIGHT * accuracy_ratio + TIME_WEIGHT * time_ratio))
     percentage = round(accuracy_ratio * 100)
 
+    username = current_user.username if current_user else None
+
     # Commit data to the database
-    result_row = QuizResultDB(user_id=None, score=score, total_questions=total_q, percentage=percentage, seconds=seconds, points=points)
+    result_row = QuizResultDB(username=username, score=score, total_questions=total_q, percentage=percentage, seconds=seconds, points=points)
+
     session.add(result_row)
     session.commit()
 
@@ -202,7 +205,7 @@ def get_guess_game(session: SessionDep):
     return GuessGameInitial(hint=hints[0], players=players)
 
 @app.post('/api/guess/submit')
-def get_guess_game_results(data: GuessSubmission, session: SessionDep):
+def get_guess_game_results(data: GuessSubmission, session: SessionDep, current_user: Annotated[UserPublic | None, Depends(get_current_user_optional)]):
     row = session.exec(select(GuessSessionDB)).first()
     if not row:
         raise HTTPException(status_code=404, detail='Guess Game Session not found or expired.')
@@ -250,9 +253,11 @@ def get_guess_game_results(data: GuessSubmission, session: SessionDep):
     else:
         points = None  # game still in progress
 
+    username = current_user.username if current_user else None
+
     # Commit data to the database
     if gameOver:
-        result = GuessResultDB(user_id=None, guess_count=guessCount, is_correct=isCorrect, mystery_player_name=player, seconds=seconds, points=points)
+        result = GuessResultDB(username=username, guess_count=guessCount, is_correct=isCorrect, mystery_player_name=player, seconds=seconds, points=points)
         session.add(result)
         session.commit()
     

@@ -132,7 +132,7 @@
 }
 
 .game-name {
-  @apply col-span-1 text-[2.5rem] font-bold
+  @apply col-span-1 text-[2.4rem] font-bold
 }
 
 .game-description {
@@ -180,7 +180,7 @@
 /* Leaderboard */
 
 .lb-btn {
-  @apply text-white font-mono font-bold tracking-widest py-1 px-8 uppercase bg-gray-800 border-white rounded-sm w-36 transition 
+  @apply text-white font-mono font-bold tracking-widest py-1 px-8 uppercase bg-gray-800 border-white rounded-sm w-45 transition
 }
 
 .lb-active {

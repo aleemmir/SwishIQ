@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from "react"
+import { useAuth } from "../contexts/authContext.tsx"
 import { Search } from "lucide-react"
 import {
   InputGroup,
   InputGroupAddon,
-  InputGroupButton,
   InputGroupInput,
 } from "../components/ui/input-group.tsx"
 import { Button } from "../components/ui/button.tsx"
@@ -35,6 +35,8 @@ type GuessResponse = {
     
 
 export function GuessGame() {
+  const { token } = useAuth();
+
   const [resetKey, setResetKey] = useState(0);
   const [isResetting, setIsResetting] = useState(false);
 
@@ -113,6 +115,7 @@ export function GuessGame() {
           method: 'POST',
           headers: {
               'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify({ guesses: attemptedGuesses, seconds })
       });
@@ -162,7 +165,7 @@ export function GuessGame() {
       return (
           <div className="w-full h-full flex items-center justify-center gap-3">
               <Spinner className="size-6"/>
-              <p className="text-[24px]">Loading quiz...</p>
+              <p className="text-[24px]">Loading game...</p>
           </div>
       );
   }
@@ -202,7 +205,7 @@ export function GuessGame() {
                     onKeyDown={handleKeyDown}
                     disabled={hasWon}
                     autoComplete="off"
-                    className="font-mono placeholder:text-[#8a8f98] text-[#f5f6f7]"
+                    className="font-mono placeholder:text-[#8a8f98] text-white"
                   />
                   <InputGroupAddon>
                     <Search className="text-[#8a8f98]" size={16} />

@@ -1,9 +1,12 @@
+import { useAuth } from "../contexts/authContext.tsx";
 import { NavLink } from "react-router-dom";
 import { Menu } from 'lucide-react';
 import { Button } from '../components/ui/button.tsx';
 import { Sheet, SheetContent, SheetTrigger } from '../components/ui/sheet.tsx';
 
 export function NavBar() {
+  const { isAuthenticated, logout } = useAuth();
+
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `nav-hover ${isActive ? 'nav-active-link' : 'link'}`;
 
@@ -20,8 +23,15 @@ export function NavBar() {
       </div>
 
       <div className='flex justify-end gap-10 *:nav-hover'>
-        <NavLink to="/login" className={linkClass}>Login</NavLink>
-        <NavLink to="/signup" className={linkClass}>Sign Up</NavLink>
+        {isAuthenticated ? (
+          <NavLink to="/" onClick={logout} className="nav-hover link">Logout</NavLink>
+        ): (
+          <>
+            <NavLink to="/login" className={linkClass}>Login</NavLink>
+            <NavLink to="/signup" className={linkClass}>Sign Up</NavLink>
+          </>
+        )}
+        
       </div>
 
       {/* Mobile Menu */}

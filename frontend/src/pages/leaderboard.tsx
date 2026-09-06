@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import { Button } from "./components/ui/button";
+import { Button } from "../components/ui/button";
 
 type QuizResult = {
   id: number;
-  user_id: number | null;
+  username: string | null;
   score: number;
   total_questions: number;
   percentage: number;
@@ -14,7 +14,7 @@ type QuizResult = {
 
 type GuessResult = {
   id: number;
-  user_id: number | null;
+  username: string | null;
   guess_count: number;
   is_correct: boolean;
   mystery_player_name: string;
@@ -78,8 +78,8 @@ export function Leaderboard() {
     return (
        <div className="w-full min-h-screen flex flex-col items-center">
             <div className="mt-8 flex gap-9">
-                <Button className={`lb-btn ${quizData ? 'lb-active' : 'lb-hover'}`} onClick={() => handleGameChange(gameData?.quiz)}>Quiz</Button>
-                <Button className={`lb-btn ${guessData ? 'lb-active' : 'lb-hover'}`} onClick={() => handleGameChange(gameData?.guess)}>Guesser</Button>
+                <Button className={`lb-btn ${quizData ? 'lb-active' : 'lb-hover'}`} onClick={() => handleGameChange(gameData?.quiz)}>On The Clock</Button>
+                <Button className={`lb-btn ${guessData ? 'lb-active' : 'lb-hover'}`} onClick={() => handleGameChange(gameData?.guess)}>Unmask The Star</Button>
             </div>
 
             <div className="flex flex-col overflow-hidden items-center justify-center mt-8 rounded-sm min-w-75 w-[80%] max-w-250 border-2 border-white">
@@ -91,10 +91,10 @@ export function Leaderboard() {
                                 <span key={header}>{header}</span>
                             ))}
                         </div>
-                        {gameData?.quiz.map(({ user_id, score, total_questions, percentage, seconds, points }, i) => (
+                        {gameData?.quiz.map(({ username, score, total_questions, percentage, seconds, points }, i) => (
                             <div key={i} className="lb-row lb-body lb-row-quiz">
                                 <span>{i+1}</span>
-                                <span>{user_id == null ? 'Guest' : user_id}</span>
+                                <span>{username == null ? 'Guest' : username}</span>
                                 <span>{`${score}/${total_questions}`}</span>
                                 <span>{`${percentage}%`}</span>
                                 <span>{`${seconds}s`}</span>
@@ -112,11 +112,11 @@ export function Leaderboard() {
                             ))}
                         </div>
 
-                        {gameData?.guess.map(({ user_id, is_correct, guess_count, mystery_player_name, seconds, points}, i) => (
+                        {gameData?.guess.map(({ username, is_correct, guess_count, mystery_player_name, seconds, points}, i) => (
                             <div key={i} className="lb-row lb-body lb-row-guess">
                                 <span>{i+1}</span>
-                                <span>{user_id == null ? 'Guest' : user_id}</span>
-                                <span>{is_correct ? 'Correct' : 'Incorrect'}</span>
+                                <span>{username == null ? 'Guest' : username}</span>
+                                <span>{is_correct ? 'Won' : 'Lost'}</span>
                                 <span>{guess_count}</span>
                                 <span>{mystery_player_name}</span>
                                 <span>{`${seconds}s`}</span>

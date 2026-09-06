@@ -7,6 +7,7 @@ import { Timer, formatTime } from "../utilities/timer.tsx";
 import { Check, X, Clock } from "lucide-react";
 import { Spinner } from "../components/ui/spinner.tsx";
 import { RotateCcw } from "lucide-react";
+import { useAuth } from "../contexts/authContext.tsx";
 
 type Question = {
     id: string;
@@ -29,6 +30,8 @@ type QuizPublic = {
 }
 
 export function Quiz() {
+    const { token } = useAuth();
+
     const [resetKey, setResetKey] = useState(0);
     const [sessionId, setSessionId] = useState<string>("");
 
@@ -122,6 +125,7 @@ export function Quiz() {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 },
                 body: JSON.stringify({ answers: userAnswers, seconds, sessionId })
             })
@@ -145,16 +149,14 @@ export function Quiz() {
             </div>
         );
     }
-
-    if (error) {
+    else if (error) {
         return (
             <div className="quiz-error">
                 <p className="text-red-500 text-lg">Failed to load quiz: {error}</p>
             </div>
         );
-    }
-
-    if (isFinished) {
+    } 
+    else if (isFinished) {
         return (
             <div className="w-full h-full flex flex-col items-center gap-5">
                 <h1 className="game-title mt-8">Quiz Complete!</h1>
@@ -213,72 +215,73 @@ export function Quiz() {
             </div>
         )
     }
+    else {
+        return (
+            <div className="w-full grow flex flex-col items-center justify-between gap-6">
+                <div className="flex justify-between w-[90%] sm:w-[80%] md:w-[70%] lg:w-3/5 mt-6 *:text-[22px]">
 
-    return (
-        <div className="w-full grow flex flex-col items-center justify-between gap-6">
-            <div className="flex justify-between w-[90%] sm:w-[80%] md:w-[70%] lg:w-3/5 mt-6 *:text-[22px]">
+                    <span>{`Question ${current + 1} of ${questions.length}`}</span>
 
-                <span>{`Question ${current + 1} of ${questions.length}`}</span>
-
-                <div className="flex items-center gap-4">
-                    <Clock />
-                    <span className="text-gray-400">{formatTime(seconds)}</span>
-                    <RotateCcw className="bg-shade-5 px-1 size-8 rounded-sm border border-base hover:bg-shade-9 hover:border-shade-1" onClick={resetState}/>
-                </div>
-                
-                
-            </div>
-
-            {activeQuestions.map((question) => (
-                <div 
-                    key={question.description} 
-                    className="p-8 rounded-lg bg-base w-[80%] sm:w-[70%] md:w-3/5 lg:w-1/2 border-2 border-tint-7 shadow-2xl">
-
-                    <h3 className="font-semibold text-[26px] border-b border-white p-1 mb-4">{question.description}</h3>
-
-                    <RadioGroup
-                        value={question.selectedAnswer ?? ""}
-                        onValueChange={(answer) => handleAnswerChange(question.id, answer)}
-                    >
-                        {question.answers.map((answer) => {
-                            const id = `${question.description}-${answer}`;
-                            return (
-                                <div key={id} className="flex items-center space-x-2 *:m-2 *:text-[18px] *:text-white">
-                                    <RadioGroupItem className="transition hover:scale-120 hover:shadow-[1px_1px_10px_darkGray]" value={answer} id={id} />
-                                    <Label htmlFor={id}>{answer}</Label>
-                                </div>
-                            );
-                        })}
-                    </RadioGroup>
-
+                    <div className="flex items-center gap-4">
+                        <Clock />
+                        <span className="text-gray-400">{formatTime(seconds)}</span>
+                        <RotateCcw className="bg-shade-5 px-1 size-8 rounded-sm border border-base hover:bg-shade-9 hover:border-shade-1" onClick={resetState}/>
+                    </div>
                     
-                    {question.isCorrect !== null && (
-                        <p className={question.isCorrect ? "text-green-600" : "text-red-600"}>
-                            {question.isCorrect ? "Correct!" : "Incorrect"}
-                        </p>
-                    )}
+                    
                 </div>
-            ))}
 
-            <Button disabled={disableSubmitBtn} onClick={handleSubmit} className="btn">Submit</Button>
+                {activeQuestions.map((question) => (
+                    <div 
+                        key={question.description} 
+                        className="p-8 rounded-lg bg-base w-[80%] sm:w-[70%] md:w-3/5 lg:w-1/2 border-2 border-tint-7 shadow-2xl">
 
-            <div className="p-12 w-screen flex flex-col items-center gap-12 bg-shade-5">
-                <div className="grid grid-cols-5 gap-8 w-full max-w-4xl">
-                    {questions.map((question, i) => {
-                        const isAnswered = question.selectedAnswer !== null;
-                        const baseStyle = 'px-8 py-5 rounded-sm bg-base hover:bg-shade-7 hover:scale-110 border border-white transition text-center';
-                        const answerStyle = 'bg-gray-800 hover:scale-110 hover:bg-black text-white border border-white transition';
-                        const activeStyle = isAnswered ? `${baseStyle} ${answerStyle}` : baseStyle;
-                        return (
-                            <Card
-                                key={question.description}
-                                onClick={() => setCurrent(i)}
-                                className={activeStyle}
-                            >{`Q${i + 1}`}</Card>
-                        )
-                    })}
+                        <h3 className="font-semibold text-[26px] border-b border-white p-1 mb-4">{question.description}</h3>
+
+                        <RadioGroup
+                            value={question.selectedAnswer ?? ""}
+                            onValueChange={(answer) => handleAnswerChange(question.id, answer)}
+                        >
+                            {question.answers.map((answer) => {
+                                const id = `${question.description}-${answer}`;
+                                return (
+                                    <div key={id} className="flex items-center space-x-2 *:m-2 *:text-[18px] *:text-white">
+                                        <RadioGroupItem className="transition hover:scale-120 hover:shadow-[1px_1px_10px_darkGray]" value={answer} id={id} />
+                                        <Label htmlFor={id}>{answer}</Label>
+                                    </div>
+                                );
+                            })}
+                        </RadioGroup>
+
+                        
+                        {question.isCorrect !== null && (
+                            <p className={question.isCorrect ? "text-green-600" : "text-red-600"}>
+                                {question.isCorrect ? "Correct!" : "Incorrect"}
+                            </p>
+                        )}
+                    </div>
+                ))}
+
+                <Button disabled={disableSubmitBtn} onClick={handleSubmit} className="btn">Submit</Button>
+
+                <div className="p-12 w-screen flex flex-col items-center gap-12 bg-shade-5">
+                    <div className="grid grid-cols-5 gap-8 w-full max-w-4xl">
+                        {questions.map((question, i) => {
+                            const isAnswered = question.selectedAnswer !== null;
+                            const baseStyle = 'px-8 py-5 rounded-sm bg-base hover:bg-shade-7 hover:scale-110 border border-white transition text-center';
+                            const answerStyle = 'bg-gray-800 hover:scale-110 hover:bg-black text-white border border-white transition';
+                            const activeStyle = isAnswered ? `${baseStyle} ${answerStyle}` : baseStyle;
+                            return (
+                                <Card
+                                    key={question.description}
+                                    onClick={() => setCurrent(i)}
+                                    className={activeStyle}
+                                >{`Q${i + 1}`}</Card>
+                            )
+                        })}
+                    </div>
                 </div>
             </div>
-        </div>
-    );
+        );
+    }  
 }

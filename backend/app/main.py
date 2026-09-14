@@ -264,6 +264,21 @@ def get_guess_game_results(data: GuessSubmission, session: SessionDep, current_u
 
     return GuessRespone(isCorrect=isCorrect, nextHint=nextHint, gameOver=gameOver, playerName=mysteryPlayer, points=points)
 
+# User Stats
+@app.get('/api/user/stats')
+def get_profile_data(session: SessionDep, current_user: Annotated[UserPublic, Depends(get_current_user)]):
+    quiz_data = session.exec(
+        select(QuizResultDB).where(current_user.username == QuizResultDB.username).order_by(QuizResultDB.id.desc())
+    ).all()
+
+    guess_data = session.exec(
+        select(GuessResultDB).where(current_user.username == GuessResultDB.username).order_by(GuessResultDB.id.desc())
+    ).all()
+
+    return {
+        'quiz': quiz_data,
+        'guess': guess_data,
+    }
 
 # Leaderboard
 @app.get('/api/leaderboard')
@@ -280,7 +295,3 @@ def get_database_data(session: SessionDep):
         'quiz': quiz_results,
         'guess': guess_results,
     }
-
-@app.get('/api/test', response_model=GuessGamePayload)
-def generate_Data():
-    return get_mystery_player()

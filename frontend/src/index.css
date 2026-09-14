@@ -108,19 +108,19 @@
 }
 
 .nav-active-logo {
-  @apply transition text-[1.3rem] underline text-tint-1 scale-110 font-bold cursor-pointer
-}
-
-.nav-active-link {
-  @apply transition text-[1.1rem] underline text-tint-1 scale-110
+  @apply transition text-[1.4rem] underline text-tint-1 scale-110 font-bold cursor-pointer
 }
 
 .logo {
-  @apply text-[1.3rem] font-bold cursor-pointer transition
+  @apply text-[1.4rem] font-bold cursor-pointer transition
+}
+
+.nav-active-link {
+  @apply transition text-[1.2rem] underline text-tint-1 scale-110
 }
 
 .link {
-  @apply text-gray-300 text-[1.1rem]
+  @apply text-gray-300 text-[1.2rem]
 }
 
 .mobile-nav {
@@ -234,6 +234,22 @@
 
 .show-password {
   @apply size-6 hover:scale-110 hover:text-white
+}
+
+.profile-game-container {
+  @apply min-h-0 overflow-y-auto flex flex-col gap-3
+}
+
+.profile-game-title {
+  @apply text-[20px] font-bold mx-4
+}
+
+.profile-game-subtitle {
+  @apply text-gray-400 text-[18px] mx-4
+}
+
+.profile-game-content {
+  @apply justify-items-center border border-white rounded-md bg-shade-7 *:p-1.5 *:text-[18px] w-[80%] mx-auto
 }
 
 /*

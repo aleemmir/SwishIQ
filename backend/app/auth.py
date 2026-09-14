@@ -9,14 +9,13 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
 from pydantic import BaseModel
-from sqlmodel import select
+from sqlmodel import select, delete
 from app.db import SessionDep
 from app.models.dbModels import User, RefreshToken
 
 load_dotenv()
 
 SECRET_KEY = os.getenv("SECRET_KEY")
-print("SECRET_KEY loaded, length:", len(SECRET_KEY) if SECRET_KEY else "MISSING")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = 15
 REFRESH_TOKEN_EXPIRE_DAYS = 30
@@ -161,8 +160,16 @@ def logoutUser(session: SessionDep, refresh_token: str):
     except InvalidTokenError:
         return
     
+def delete_expired_refresh_tokens(session: SessionDep) -> None:
+    statement = delete(RefreshToken).where(
+        RefreshToken.expires_at < datetime.now(timezone.utc)
+    )
+    session.exec(statement)
+    session.commit()
 
 def refreshUser(session: SessionDep, refresh_token: str) -> AuthTokens:
+    delete_expired_refresh_tokens(session)
+
     try:
         payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
     except InvalidTokenError:

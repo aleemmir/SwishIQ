@@ -1,4 +1,5 @@
-import { useAuth } from "../contexts/authContext.tsx";
+import { useAuth } from "../contexts/authContext.tsx"
+import { Profile } from "./profile.tsx";
 import { NavLink } from "react-router-dom";
 import { Menu } from 'lucide-react';
 import { Button } from '../components/ui/button.tsx';
@@ -15,7 +16,7 @@ export function NavBar() {
       {/* Desktop Menu */}
       <div className="flex gap-10">
         <NavLink to="/" end className={({ isActive }) => `nav-hover ${isActive ? 'nav-active-logo' : 'logo'}`}>
-          🏀 Daily NBA
+          🏀 SwishIQ
         </NavLink>
         <NavLink to="/quiz" className={linkClass}>Quiz</NavLink>
         <NavLink to="/guess" className={linkClass}>Guesser</NavLink>
@@ -24,7 +25,11 @@ export function NavBar() {
 
       <div className='flex justify-end gap-10 *:nav-hover'>
         {isAuthenticated ? (
-          <NavLink to="/" onClick={logout} className="nav-hover link">Logout</NavLink>
+          <div className="flex gap-10">
+             <NavLink to="/" onClick={logout} className="nav-hover link">Logout</NavLink>
+            <Profile />
+          </div>
+           
         ): (
           <>
             <NavLink to="/login" className={linkClass}>Login</NavLink>

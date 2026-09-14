@@ -2,10 +2,17 @@
 
 A full-stack NBA trivia web application featuring On The Clock, a quiz mode, and **Unmask The Star**, a myster player guessing mode.
 
+![On The Clock - NBA trivia quiz gameplay](./docs/images/on-the-clock.gif)
+*On the Clock gamplay*
+
+![Unmask the All-Star — mystery player guessing gameplay](./docs/images/unmask-the-star.gif)
+*Unmask The Star gameplay*
+
 ## Features
 - **On The Clock** - A trivia quiz mode that generates 10 trivia questions about the past and present NBA
 - **Unmask The All-Star** - A mystery player guessing mode where you guess the mystery NBA player from progressively revealed clues
-- **Leaderboard** - Shows top 100 global games played for each mode
+- **Leaderboard** - s hows top 100 global games played for each mode
+- **User Profiles** - signed-in users can view their past game history for each mode
 - **Token Based Auth** - JWT login and signup with access and refresh token rotation
 - **Dynamic Data Generation** - Uses Pandas to parse and cache csv's to dynamically generate data for both the Quiz and Mystery Player game modes.
 
